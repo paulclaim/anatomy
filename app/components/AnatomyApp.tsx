@@ -24,6 +24,9 @@ import {
   X,
 } from "lucide-react";
 import { OrganViewer } from "./OrganViewer";
+import { NarrationControls } from "./NarrationControls";
+import { describeOrgan, describeStructure } from "../lib/narration";
+import { useNarrator } from "../lib/use-narrator";
 import type { OrganId } from "../lib/anatomy-data";
 import type { LocaleConfig } from "../i18n/config";
 import { locales } from "../i18n/config";
@@ -132,6 +135,9 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const prefetched = useRef(new Set<OrganId>());
   const organ = organById[organId];
   const reference = organById[organId === "heart" ? "brain" : "heart"];
+  const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
+  const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
+  const organNarration = describeOrgan(organ, childrenMode);
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -159,6 +165,15 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     setMobileLibrary(false);
     setCompare(false);
     setQuizActive(false);
+    setModal(null);
+    player.autoRead(describeOrgan(organById[id], speech.childrenMode));
+  };
+
+  const changeExplanation = (enabled: boolean) => {
+    player.setChildrenMode(enabled);
+    const structure = organ.hotspots.find((hotspot) => speech.current?.id === `structure:${organ.id}:${hotspot.id}`);
+    if (structure) player.autoRead(describeStructure(organ, structure, enabled));
+    else if (!quizActive) player.autoRead(describeOrgan(organ, enabled));
   };
 
   // Warms the model in the HTTP cache while the pointer is still travelling,
@@ -191,6 +206,15 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <button className="profile" aria-label={t.profile.open}><span>MA</span><ChevronDown size={15} /></button>
         <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
+
+      <NarrationControls
+        player={player}
+        state={speech}
+        fallback={organNarration}
+        t={t.narration}
+        hasChildren={Boolean(organ.childDescription)}
+        onModeChange={changeExplanation}
+      />
 
       <div className="workspace">
         <aside className={`organ-library ${mobileLibrary ? "open" : ""}`}>
@@ -234,7 +258,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           compare={compare}
           onCompare={() => setCompare(!compare)}
           quizActive={quizActive}
-          onQuizExit={() => setQuizActive(false)}
+          childrenMode={childrenMode}
+          onStructureSelect={(hotspot) => player.autoRead(describeStructure(organ, hotspot, childrenMode))}
+          onOrganClick={() => player.autoRead(organNarration)}
+          onNarrate={player.autoRead}
+          onRead={player.read}
+          onQuizExit={() => { setQuizActive(false); player.prepare(organNarration); }}
         />
 
         <aside className="info-panel" ref={contentRef}>
@@ -245,7 +274,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <OrganArt organ={organ} asset="organ" alt="" size={92} />
             </span>
           </div>
-          <p className="description" data-reveal>{organ.description}</p>
+          <p className={`description ${childrenMode ? "children-description" : ""}`} data-reveal>{childrenMode ? organ.childDescription : organ.description}</p>
           <div className="rule" />
           <h2 data-reveal>{t.info.keyFacts}</h2>
           <dl className="key-facts">
@@ -261,7 +290,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
-            <button onClick={() => { setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
+            <button onClick={() => { player.stop(); setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
             <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>
           </div>
         </aside>

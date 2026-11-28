@@ -12,11 +12,13 @@ import {
   Check,
   Crosshair,
   Sparkles,
+  Volume2,
   X,
 } from "lucide-react";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { AnatomyViewer } from "../lib/three/viewer";
+import { describeStructure, type Narration } from "../lib/narration";
 
 type Props = {
   organ: Organ;
@@ -27,6 +29,11 @@ type Props = {
   onCompare: () => void;
   quizActive: boolean;
   onQuizExit: () => void;
+  childrenMode: boolean;
+  onStructureSelect: (hotspot: Hotspot) => void;
+  onOrganClick: () => void;
+  onNarrate: (content: Narration) => void;
+  onRead: (content: Narration) => void;
 };
 
 /** Fisher–Yates. The quiz asks for every structure once, in a fresh order. */
@@ -46,7 +53,7 @@ type PickRef = { current: (hotspot: Hotspot) => void };
  * organ, so switching specimens restarts it without a resetting effect.
  */
 function LabelQuiz({
-  hotspots, t, pickRef, flash, screenY, onExit,
+  hotspots, t, pickRef, flash, screenY, onExit, onNarrate, onRead,
 }: {
   hotspots: Hotspot[];
   t: UiDictionary;
@@ -54,6 +61,8 @@ function LabelQuiz({
   flash: (id: string, correct: boolean) => void;
   screenY: (id: string) => number | null;
   onExit: () => void;
+  onNarrate: (content: Narration) => void;
+  onRead: (content: Narration) => void;
 }) {
   const [seed, setSeed] = useState(0);
   const [step, setStep] = useState(0);
@@ -64,6 +73,24 @@ function LabelQuiz({
   const order = useMemo(() => shuffle(hotspots), [hotspots, seed]);
   const target = order[step];
   const finished = step >= order.length;
+  const question = useMemo<Narration | null>(() => target ? ({
+    id: `quiz:${target.id}`, kind: "quiz", title: `${t.quiz.find} ${target.label}`,
+    text: `${t.quiz.find} ${target.label}. ${t.quiz.hint}`,
+  }) : null, [target, t]);
+
+  useEffect(() => {
+    if (answer) {
+      onNarrate({
+        id: `feedback:${step}`, kind: "feedback", title: answer.correct ? t.quiz.correct : t.quiz.wrong,
+        text: answer.correct ? `${t.quiz.correct}. ${answer.target}`
+          : `${t.quiz.wrong}. ${format(t.quiz.reveal, { label: answer.picked })}. ${format(t.quiz.answer, { label: answer.target })}`,
+      });
+    } else if (question) onNarrate(question);
+    else if (finished) onNarrate({
+      id: "quiz:summary", kind: "summary", title: t.quiz.done,
+      text: `${t.quiz.done}. ${format(t.quiz.score, { score: String(score), total: String(order.length) })}`,
+    });
+  }, [answer, question, finished, step, score, order.length, t, onNarrate]);
 
   // Refreshed after every render so the viewer's long-lived callback always
   // sees the current question. Writing a ref in an effect is safe; writing one
@@ -82,11 +109,8 @@ function LabelQuiz({
       setAnswer({ correct, picked: hotspot.label, target: target.label, atTop: (revealed ?? 0) > 0.55 });
       setResults((list) => [...list, correct]);
       if (correct) setScore((value) => value + 1);
-      window.setTimeout(() => {
-        setAnswer(null);
-        setStep((value) => value + 1);
-      }, correct ? 1200 : 2400);   // a miss carries more to read
     };
+    return () => { pickRef.current = () => {}; };
   });
 
   const retry = () => {
@@ -117,6 +141,7 @@ function LabelQuiz({
             </ol>
             <small>{t.quiz.hint}</small>
           </div>
+          {question && <button type="button" onClick={() => onRead(question)} aria-label={t.narration.readQuestion}><Volume2 size={16} /></button>}
           <button type="button" onClick={onExit} aria-label={t.quiz.exit}><X size={16} /></button>
         </div>
       )}
@@ -135,6 +160,10 @@ function LabelQuiz({
               </>
             )}
           </div>
+          <button className="quiz-next" type="button" onClick={() => {
+            setAnswer(null);
+            setStep((value) => value + 1);
+          }}>{step + 1 === order.length ? t.narration.finish : t.narration.next}</button>
         </div>
       )}
 
@@ -162,11 +191,13 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit }: Props) {
+export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
+  const sectionRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
   const autoRotateRef = useRef(autoRotate);
+  const quizActiveRef = useRef(quizActive);
   const canvasLabelRef = useRef(t.viewer.canvas);
   const [selected, setSelected] = useState<Hotspot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -182,6 +213,10 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
 
   // The viewer captures its callbacks once, so live handlers go through refs.
   const pickRef = useRef<(hotspot: Hotspot) => void>(() => {});
+  const structureSelectRef = useRef(onStructureSelect);
+  useEffect(() => { structureSelectRef.current = onStructureSelect; }, [onStructureSelect]);
+  const organClickRef = useRef(onOrganClick);
+  useEffect(() => { organClickRef.current = onOrganClick; }, [onOrganClick]);
   const authorRef = useRef<(point: { x: number; y: number; z: number }) => void>(() => {});
   useEffect(() => {
     authorRef.current = setAuthorPoint;
@@ -207,6 +242,8 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
     autoRotateRef.current = autoRotate;
   }, [autoRotate]);
 
+  useEffect(() => { quizActiveRef.current = quizActive; }, [quizActive]);
+
   useEffect(() => {
     canvasLabelRef.current = t.viewer.canvas;
     viewerRef.current?.setCanvasLabel(t.viewer.canvas);
@@ -219,7 +256,11 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
     void import("../lib/three/viewer").then(({ AnatomyViewer: Viewer }) => {
       if (cancelled || !mountRef.current) return;
       viewer = new Viewer(mountRef.current, {
-        onSelect: setSelected,
+        onSelect: (hotspot) => {
+          setSelected(hotspot);
+          if (hotspot) structureSelectRef.current(hotspot);
+        },
+        onOrganClick: () => organClickRef.current(),
         onLoading: (isLoading, value) => {
           setLoading(isLoading);
           setProgress(value);
@@ -230,7 +271,8 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
       });
       viewerRef.current = viewer;
       viewer.setCanvasLabel(canvasLabelRef.current);
-      viewer.setAutoRotate(autoRotateRef.current);
+      viewer.setAutoRotate(autoRotateRef.current && !quizActiveRef.current);
+      viewer.setQuizMode(quizActiveRef.current);
       viewer.setAuthoring(authoringRef.current);
       const current = organRef.current;
       viewer.setOrgan(current.model, current.hotspots, current.accent).catch(() => {
@@ -257,6 +299,15 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
   // quiz holds the model still and restores the user's setting on exit.
   useEffect(() => viewerRef.current?.setAutoRotate(autoRotate && !quizActive), [autoRotate, quizActive]);
   useEffect(() => viewerRef.current?.setQuizMode(quizActive), [quizActive]);
+  useEffect(() => {
+    if (!quizActive || !sectionRef.current) return;
+    const controls = document.querySelector<HTMLElement>(".narration-panel");
+    sectionRef.current.style.scrollMarginTop = `${(controls?.offsetHeight ?? 0) + 20}px`;
+    sectionRef.current.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }, [quizActive]);
   useEffect(() => viewerRef.current?.setAuthoring(authoring), [authoring]);
 
 
@@ -292,7 +343,7 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
   ];
 
   return (
-    <section className="viewer-shell" aria-label={format(t.viewer.title, { organ: organ.name })}>
+    <section className="viewer-shell" ref={sectionRef} aria-label={format(t.viewer.title, { organ: organ.name })}>
       <div className="viewer-glow" style={{ "--organ-accent": organ.accent } as React.CSSProperties} />
       <div ref={mountRef} className="three-mount" />
 
@@ -320,13 +371,14 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
       )}
 
       {selected && !quizActive && (
-        <div className="hotspot-callout" ref={calloutRef} data-side="right">
+        <div className={`hotspot-callout ${childrenMode ? "children-callout" : ""}`} ref={calloutRef} data-side="right">
           <div className="callout-body" style={{ "--hotspot-color": selected.color } as React.CSSProperties}>
             <button className="callout-close" type="button" onClick={() => viewerRef.current?.clearSelection()} aria-label={t.modal.close}>
               <X size={13} />
             </button>
             <b>{selected.label}</b>
-            <small>{selected.detail}</small>
+            <small>{childrenMode && selected.childDetail ? selected.childDetail : selected.detail}</small>
+            <button className="callout-listen" type="button" onClick={() => onRead(describeStructure(organ, selected, childrenMode))}><Volume2 size={14} aria-hidden />{t.narration.replay}</button>
           </div>
         </div>
       )}
@@ -347,6 +399,8 @@ export function OrganViewer({ organ, t, autoRotate, onAutoRotate, compare, onCom
           flash={(id, correct) => viewerRef.current?.flash(id, correct)}
           screenY={(id) => viewerRef.current?.hotspotScreenY(id) ?? null}
           onExit={onQuizExit}
+          onNarrate={onNarrate}
+          onRead={onRead}
         />
       )}
 

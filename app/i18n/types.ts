@@ -6,6 +6,8 @@ export type OrganContent = {
   name: string;
   system: string;
   description: string;
+  /** Optional age-appropriate explanation, available in supported locales. */
+  childDescription?: string;
   poetic: string;
   size: string;
   weight: string;
@@ -19,7 +21,7 @@ export type OrganContent = {
   comparison: string;
   conditions: string[];
   /** Keyed by hotspot id — the Terminologia Anatomica term is the anchor. */
-  hotspots: Record<string, { label: string; detail: string }>;
+  hotspots: Record<string, { label: string; detail: string; childDetail?: string }>;
 };
 
 export type OrganContentDictionary = Record<OrganId, OrganContent>;
@@ -31,6 +33,12 @@ export type UiDictionary = {
   search: { placeholder: string };
   profile: { open: string };
   language: { label: string; choose: string };
+  narration: {
+    title: string; children: string; standard: string; mode: string;
+    automatic: string; play: string; pause: string; resume: string; replay: string; stop: string;
+    speed: string; ready: string; speaking: string; paused: string;
+    unsupported: string; noVoice: string; error: string; readQuestion: string; next: string; finish: string;
+  };
   library: {
     title: string; open: string; close: string; saved: string; viewAll: string;
     quoteLine1: string; quoteLine2: string; quoteSign: string;

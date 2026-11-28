@@ -369,6 +369,51 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .action-grid button:last-child { grid-column: 1/-1; border-color: #b9c6e3; color: #6e88bd; }
 .action-grid button.active { background: rgba(111,137,192,.1); box-shadow: inset 0 0 0 1px #8ca2d0; }
 
+/* Listening stays in reach while exploring a specimen or taking a quiz. */
+.narration-panel {
+  position: sticky;
+  top: 8px;
+  z-index: 18;
+  max-width: 1720px;
+  margin: 12px auto 0;
+  padding: 12px 18px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbf7ef;
+  box-shadow: 0 5px 20px rgba(87,62,43,.06);
+}
+.narration-heading { display: flex; align-items: center; gap: 9px; color: #375c49; }
+.narration-heading strong { font: 600 16px var(--font-serif), serif; }
+.narration-modes { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 12px; }
+.narration-modes button {
+  min-height: 38px; padding: 7px 13px; border: 0; border-radius: 9px;
+  background: transparent; font-size: 13px; cursor: pointer;
+}
+.narration-modes button[aria-pressed="true"] { background: #e0ebdf; color: #294a35; font-weight: 600; }
+.narration-automatic { display: flex; align-items: center; gap: 7px; min-height: 44px; font-size: 12px; cursor: pointer; }
+.narration-automatic input { width: 17px; height: 17px; accent-color: #486e51; }
+.narration-playback { display: flex; gap: 6px; margin-inline-start: auto; }
+.narration-playback button, .callout-listen {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: transparent; font-size: 12px; cursor: pointer;
+}
+.narration-playback .narration-primary { background: #375c49; border-color: #375c49; color: white; min-width: 100px; }
+.narration-playback button:disabled { opacity: .45; cursor: default; }
+.narration-speed { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.narration-speed select { min-height: 44px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf3; color: var(--ink); font: inherit; cursor: pointer; }
+.narration-speed select:focus-visible, .narration-automatic input:focus-visible { outline: 2px solid #8b6fc4; outline-offset: 3px; }
+.narration-status { flex-basis: 100%; margin: 0; color: #59664f; font-size: 12px; line-height: 1.5; }
+.narration-status.has-problem { color: #974a39; }
+.description.children-description { font: 400 16px/1.85 var(--font-sans), sans-serif; }
+.children-callout .callout-body { width: 230px; }
+.children-callout .callout-body small { color: #625950; font-size: 13px; line-height: 1.7; }
+.callout-listen { min-height: 36px; margin: 8px 0 0 12px; padding: 5px 10px; color: #375c49; }
+
 .learning-cards {
   /* Cap on the artwork box. The source illustrations are square, so this is
      both the height and the width they letterbox into — raising it fills more
@@ -506,10 +551,11 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 
 @media (max-width: 760px) {
   .app-shell { padding: 10px; overflow: hidden; }
-  .topbar { height: 58px; grid-template-columns: 1fr auto auto auto; }
+  .topbar { height: 58px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
   .brand strong { font-size: 29px; }
   .main-nav { display: none; }
   .profile span { width: 34px; height: 34px; }
+  .topbar .profile { display: none; }
   .mobile-library-trigger { display: flex; }
   .workspace { display: block; margin-top: 8px; }
   .viewer-shell { height: 68vh; min-height: 520px; border-radius: 22px; }
@@ -753,6 +799,9 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .quiz-answer > div strong { display: block; font: 500 19px/1.2 var(--font-serif), serif; }
 .quiz-answer > div span { display: block; font-size: 13px; line-height: 1.4; }
 .quiz-answer .quiz-answer-hint { margin-top: 2px; font-weight: 600; }
+.quiz-answer { width: min(500px, calc(100% - 32px)); min-width: 0; flex-wrap: wrap; }
+.quiz-answer > div { flex: 1; min-width: 140px; }
+.quiz-next { min-height: 44px; margin-inline-start: auto; padding: 8px 14px; border: 1px solid currentColor; border-radius: 10px; background: rgba(255,255,255,.5); color: inherit; font-size: 13px; cursor: pointer; }
 
 .quiz-answer.ok { background: #e6f2e8; color: #2f5c3c; }
 .quiz-answer.ok .quiz-answer-icon { background: #5c9e6b; color: #fff; }
@@ -806,6 +855,20 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .authoring-panel button { flex: none; padding: 4px 9px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.5); cursor: pointer; font-size: 10px; }
 
 @media (max-width: 760px) {
+  .app-shell { overflow: clip; }
+  .narration-panel { top: 5px; padding: 10px; gap: 6px 10px; border-radius: 15px; }
+  .narration-heading { margin-inline-end: auto; }
+  .narration-heading strong { font-size: 14px; }
+  .narration-modes button { padding-inline: 9px; font-size: 12px; }
+  .narration-automatic { order: 1; min-height: 38px; }
+  .narration-playback { order: 2; flex-basis: 100%; margin-inline-start: 0; }
+  .narration-playback button { flex: 1; }
+  .narration-speed { order: 1; margin-inline-start: auto; }
+  .narration-speed select { min-height: 38px; }
+  .narration-status { order: 3; font-size: 11px; }
+  .narration-playback button { padding: 7px 9px; gap: 4px; }
+  .narration-playback .narration-primary { min-width: 92px; }
+  .children-callout .callout-body { width: 195px; }
   .quiz-bar { inset-inline: 10px; top: 10px; gap: 10px; padding: 11px 11px 11px 15px; }
   .quiz-prompt strong { font-size: 18px; }
   .quiz-meta small { display: none; }

@@ -1,4 +1,17 @@
-# vinext-starter
+# Anatomy Atelier
+
+## 语音与儿童讲解
+
+- 点击器官库中的器官、3D 器官本身或结构圆点，会自动朗读对应说明；再次点击同一结构可以重听。首次打开页面保持安静，点击后开始。
+- 中文和英文提供全部 9 个器官、35 个结构的儿童版解释；可在页面上方切换“儿童讲解 / 标准讲解”。其他语言朗读现有的本地化说明。
+- 朗读栏支持暂停、继续、重听、停止，以及 0.7×、0.85×、1×、1.2× 语速。切换对象会立即取消上一段朗读。
+- 关闭“点击自动朗读”后，仍可使用“开始朗读”和“重听”。讲解方式、自动朗读开关和语速会保存在当前浏览器。
+- 测验会朗读题目、答题反馈和成绩，题目旁的喇叭按钮可以重读题目。答题后点击“下一题”继续，避免听到一半自动跳题。
+- 语音使用浏览器的 Web Speech API，优先选择当前语言的设备本地语音，无需 API 密钥。不支持朗读或缺少语音时会显示提示，文字讲解和测验仍可使用。具体音色、联网需求取决于设备安装的语音。
+
+语音逻辑与内容检查：`node --import tsx --test tests/narration.test.mjs`。
+
+## Starter setup
 
 A clean full-stack starter running on
 [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
@@ -92,7 +105,8 @@ Static VPS deployment and its GitHub Actions configuration are documented in
 
 - `npm run dev`: start local development
 - `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
+- `npm test`: build the app and verify narration behavior, content coverage, and rendered pages
+- `npm run test:narration`: verify narration behavior and content without rebuilding
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 
 ## Learn More

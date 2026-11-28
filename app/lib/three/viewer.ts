@@ -8,6 +8,7 @@ import { HotspotLayer } from "./hotspots";
 type ViewerCallbacks = {
   onLoading: (loading: boolean, progress: number) => void;
   onSelect: (hotspot: Hotspot | null) => void;
+  onOrganClick?: () => void;
   /** Quiz mode: every dot press is reported, with no selection toggling. */
   onPick?: (hotspot: Hotspot) => void;
   /** Authoring mode: a point on the mesh surface, in pivot space. */
@@ -479,7 +480,16 @@ export class AnatomyViewer {
       if (marker) this.callbacks.onPick?.(marker.hotspot);
       return;
     }
-    this.select(marker && marker.hotspot.id !== this.selectedId ? marker.hotspot.id : null);
+    const sameMarker = marker?.hotspot.id === this.selectedId;
+    this.select(marker?.hotspot.id ?? null);
+    // Repeated clicks replay the same explanation; the close button still
+    // clears the selection. Empty canvas clicks stay silent.
+    if (sameMarker && marker) this.callbacks.onSelect(marker.hotspot);
+    if (!marker && this.organ) {
+      const ndc = new THREE.Vector2((event.offsetX / this.width) * 2 - 1, -(event.offsetY / this.height) * 2 + 1);
+      this.authorRaycaster.setFromCamera(ndc, this.camera);
+      if (this.authorRaycaster.intersectObjects(this.organ.meshes, false).length) this.callbacks.onOrganClick?.();
+    }
   };
 
   /**
@@ -574,7 +584,20 @@ export class AnatomyViewer {
     const point = this.hotspots.screenPosition(this.selectedId, this.camera, this.width, this.height);
     if (!point) return;
     this.calloutEl.style.transform = `translate3d(${Math.round(point.x)}px, ${Math.round(point.y)}px, 0)`;
-    this.calloutEl.dataset.side = point.x > this.width * 0.6 ? "left" : "right";
+    const side = point.x > this.width * 0.5 ? "left" : "right";
+    this.calloutEl.dataset.side = side;
+    // Children's explanations are longer. Keep the whole card inside the
+    // viewport, including on narrow phones and for dots near the bottom edge.
+    const body = this.calloutEl.firstElementChild as HTMLElement | null;
+    if (body) {
+      body.style.maxWidth = `${Math.max(120, this.width / 2 - 30)}px`;
+      const desiredLeft = side === "left" ? point.x - 22 - body.offsetWidth : point.x + 22;
+      const left = Math.max(8, Math.min(desiredLeft, this.width - body.offsetWidth - 8));
+      const top = Math.max(8, Math.min(point.y - 30, this.height - body.offsetHeight - 8));
+      body.style.left = `${left - point.x}px`;
+      body.style.right = "auto";
+      body.style.top = `${top - point.y}px`;
+    }
     this.calloutEl.dataset.behind = point.opacity < 0.3 ? "true" : "false";
   }
 
