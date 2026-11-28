@@ -1,0 +1,114 @@
+name: Deploy static site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anatomy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'paulclaim/anatomy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint application and test deployment protections
+        run: |
+          npm run lint
+          npm run test:deploy
+
+      - name: Build static pages
+        run: |
+          test -n "$NEXT_PUBLIC_SITE_URL"
+          npm run build:static
+
+      - name: Package this build
+        run: |
+          python3 deploy/package-release.py \
+            --directory out \
+            --output "$RUNNER_TEMP/release.tar.gz" \
+            --sha "$GITHUB_SHA"
+
+      - name: Skip superseded commits
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+            echo 'A newer main commit exists; this deployment was skipped.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish and verify release
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          port="${DEPLOY_PORT:-22}"
+          [[ "$port" =~ ^[0-9]+$ ]]
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          ssh_dir="$RUNNER_TEMP/deploy-ssh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          umask 077
+          mkdir "$ssh_dir"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          checksum=$(sha256sum "$RUNNER_TEMP/release.tar.gz" | cut -d ' ' -f 1)
+          options=(-i "$ssh_dir/key" -p "$port"
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+          ssh "${options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "deploy $GITHUB_SHA $checksum" < "$RUNNER_TEMP/release.tar.gz"
+          ssh "${options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" status > "$RUNNER_TEMP/deployed.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          version = json.loads((Path(os.environ['RUNNER_TEMP']) / 'deployed.json').read_text())
+          assert version['source_sha'] == os.environ['GITHUB_SHA'], version
+          assert version['health'] == 'ok', version
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f"Deployed `{version['source_sha']}`. Server health checks passed.\n")
+          PY
+
+      - name: Remove temporary release and credentials
+        if: always()
+        run: |
+          rm -f -- "$RUNNER_TEMP/release.tar.gz" "$RUNNER_TEMP/deployed.json"
+          rm -rf -- "$RUNNER_TEMP/deploy-ssh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

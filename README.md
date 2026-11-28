@@ -87,6 +87,9 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 
 ## Useful Commands
 
+Static VPS deployment and its GitHub Actions configuration are documented in
+[deploy/README.md](deploy/README.md).
+
 - `npm run dev`: start local development
 - `npm run build`: verify the vinext build output
 - `npm test`: build the starter and verify its rendered loading skeleton

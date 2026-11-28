@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "work/**",
+    ".playwright-mcp/**",
+    // Generated third-party WebAssembly loaders are distributed verbatim.
+    "public/basis/**",
+    "public/draco/**",
   ]),
 ]);
 
