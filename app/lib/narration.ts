@@ -2,7 +2,7 @@ import type { Hotspot, Organ } from "../i18n/merge";
 
 export type Narration = {
   id: string;
-  kind: "organ" | "structure" | "quiz" | "feedback" | "summary";
+  kind: "organ" | "structure" | "lesson" | "quiz" | "feedback" | "summary";
   title: string;
   text: string;
 };

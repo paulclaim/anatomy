@@ -23,8 +23,13 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { OrganArt } from "./OrganArt";
 import { OrganViewer } from "./OrganViewer";
 import { NarrationControls } from "./NarrationControls";
+import { GuidedLesson } from "./GuidedLesson";
+import { LessonCatalog, LibraryPage, NotesPage, SystemsPage, type LibraryFocus } from "./LearningPages";
+import { getLearningCopy } from "../i18n/learning";
+import { lessonSteps, stepNarration } from "../lib/learning";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import type { OrganId } from "../lib/anatomy-data";
@@ -33,47 +38,13 @@ import { locales } from "../i18n/config";
 import { buildOrgans, indexOrgans, type Organ } from "../i18n/merge";
 import { format, type Dictionary, type UiDictionary } from "../i18n/types";
 
-type Modal = "lesson" | "quiz" | "animation" | "system" | null;
+type Modal = "animation" | "system" | null;
+type Page = keyof UiDictionary["nav"];
 
-/**
- * Renders an organ illustration, or its accent glyph for organs that ship as a
- * 3D model without the painted asset set. Keeps every image slot filled instead
- * of leaving a broken `<img>` behind.
- */
-function OrganArt({
-  organ,
-  asset,
-  alt,
-  size,
-}: {
-  organ: Organ;
-  asset: "thumb" | "organ" | "microscopic" | "compare" | "location";
-  alt: string;
-  size?: number;
-}) {
-  if (!organ.illustrated) {
-    // An empty alt means a surrounding control already names this, so the
-    // glyph should be skipped rather than announced with no label.
-    const labelling = alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true };
-    return (
-      <span className="art-fallback" style={{ "--art-accent": organ.accent } as React.CSSProperties} {...labelling}>
-        {organ.icon}
-      </span>
-    );
-  }
-  return (
-    <img
-      key={`${organ.id}-${asset}`}
-      src={`/anatomy/${organ.id}/${asset}.webp`}
-      alt={alt}
-      width={size}
-      height={size}
-      loading={asset === "thumb" ? "eager" : "lazy"}
-      decoding="async"
-    />
-  );
-}
-
+const navigation = [
+  ["explore", Compass], ["systems", BrainCircuit], ["lessons", BookOpen],
+  ["library", LibraryBig], ["notes", NotebookPen],
+] as const;
 
 /**
  * Measurements like "250–350 g" begin with a digit, which Unicode treats as
@@ -121,9 +92,15 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
 
 export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dictionary: Dictionary }) {
   const t = dictionary.ui;
+  const copy = useMemo(() => getLearningCopy(locale.code), [locale.code]);
   const organs = useMemo(() => buildOrgans(dictionary.organs), [dictionary.organs]);
   const organById = useMemo(() => indexOrgans(organs), [organs]);
 
+  const [page, setPage] = useState<Page>("explore");
+  const [courseId, setCourseId] = useState<OrganId | null>(null);
+  const [entryId, setEntryId] = useState<OrganId>("heart");
+  const [entryFocus, setEntryFocus] = useState<LibraryFocus>(null);
+  const [noteId, setNoteId] = useState<OrganId>("heart");
   const [organId, setOrganId] = useState<OrganId>("heart");
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
@@ -136,6 +113,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const organ = organById[organId];
   const reference = organById[organId === "heart" ? "brain" : "heart"];
   const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
+  const courseOrgan = courseId ? organById[courseId] : null;
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
   const filteredOrgans = useMemo(
@@ -152,9 +130,41 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       { opacity: 0, y: 8 },
       { opacity: 1, y: 0, duration: 0.48, stagger: 0.035, ease: "power2.out", overwrite: true },
     );
-  }, [organId]);
+  }, [organId, page]);
+
+  const openPage = (next: Page) => {
+    player.prepare(organNarration);
+    setPage(next);
+    setCourseId(null);
+    setEntryFocus(null);
+    setQuizActive(false);
+    setCompare(false);
+    setModal(null);
+    setMobileLibrary(false);
+    if (next === "notes") setNoteId(organId);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const openLesson = (id: OrganId) => {
+    openPage("lessons");
+    setCourseId(id);
+    const selected = organById[id];
+    player.autoRead(stepNarration(selected, lessonSteps(selected, t, copy, locale.code)[0], 0));
+  };
+
+  const openLibrary = (id: OrganId, focus: LibraryFocus) => {
+    openPage("library");
+    setEntryId(id);
+    setEntryFocus(focus);
+  };
+
+  const openNote = (id: OrganId) => {
+    openPage("notes");
+    setNoteId(id);
+  };
 
   const selectOrgan = (id: OrganId) => {
+    if (page !== "explore") openPage("explore");
     if (organById[id].illustrated) {
       ["organ", "microscopic", "compare", "location"].forEach((asset) => {
         const image = new Image();
@@ -185,18 +195,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   };
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${page === "explore" ? "" : "study-active"}`}>
       <header className="topbar">
         <button className="brand" type="button" onClick={() => selectOrgan("heart")} aria-label={t.brand.home}>
           <strong>Anatomy Atelier<sup>✦</sup></strong>
           <em>{t.brand.tagline}</em>
         </button>
         <nav className="main-nav" aria-label="Primary navigation">
-          <button className="active"><Compass size={17} /> {t.nav.explore}</button>
-          <button><BrainCircuit size={17} /> {t.nav.systems}</button>
-          <button onClick={() => setModal("lesson")}><BookOpen size={17} /> {t.nav.lessons}</button>
-          <button><LibraryBig size={17} /> {t.nav.library}</button>
-          <button><NotebookPen size={17} /> {t.nav.notes}</button>
+          {navigation.map(([key, Icon]) => (
+            <button key={key} type="button" className={page === key ? "active" : ""} aria-current={page === key ? "page" : undefined}
+              onClick={() => openPage(key)}><Icon size={17} aria-hidden />{t.nav[key]}</button>
+          ))}
         </nav>
         <label className="search-box">
           <Search size={17} />
@@ -204,17 +213,30 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         </label>
         <LanguageSwitcher locale={locale} t={t} />
         <button className="profile" aria-label={t.profile.open}><span>MA</span><ChevronDown size={15} /></button>
-        <button className="mobile-library-trigger" onClick={() => setMobileLibrary(true)} aria-label={t.library.open}><LibraryBig size={20} /></button>
+        <button className="mobile-library-trigger" onClick={() => { if (page !== "explore") openPage("explore"); setMobileLibrary(true); }} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
-      <NarrationControls
+      {(page === "explore" || (page === "lessons" && courseOrgan)) && <NarrationControls
         player={player}
         state={speech}
         fallback={organNarration}
         t={t.narration}
-        hasChildren={Boolean(organ.childDescription)}
+        hasChildren={page === "explore" && Boolean(organ.childDescription)}
+        showCurrentTitle={page === "lessons"}
         onModeChange={changeExplanation}
-      />
+      />}
+
+      {page === "systems" && <SystemsPage organs={organs} t={t} copy={copy} onExplore={selectOrgan} onLesson={openLesson} />}
+      {page === "lessons" && (courseOrgan ? (
+        <GuidedLesson key={courseOrgan.id} organ={courseOrgan} organs={organs} t={t} copy={copy} locale={locale.code}
+          canRead={speech.supported === true} onAutoRead={player.autoRead} onRead={player.read}
+          onBack={() => openPage("lessons")} onExplore={() => selectOrgan(courseOrgan.id)} />
+      ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson} />)}
+      {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
+        selected={entryId} focus={entryFocus} onSelect={(id) => { setEntryId(id); setEntryFocus(null); }} onLesson={openLesson} onExplore={selectOrgan} onNote={openNote} />}
+      <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={setNoteId} /></div>
+
+      {page === "explore" && <>
 
       <div className="workspace">
         <aside className={`organ-library ${mobileLibrary ? "open" : ""}`}>
@@ -287,7 +309,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </dl>
           <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>{t.info.medical}</b>{organ.medical}</p></div>
           <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>{t.info.didYouKnow}</b>{organ.funFact}</p></div>
-          <button className="lesson-button" data-reveal onClick={() => setModal("lesson")}>{t.info.viewLesson} <ArrowRight size={16} /></button>
+          <button className="lesson-button" data-reveal onClick={() => openLesson(organ.id)}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
             <button onClick={() => { player.stop(); setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
@@ -313,7 +335,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.microscopic}</em><h3>{organ.tissue}</h3></div><Microscope size={17} /></header>
           <div className="microscope-visual organ-card-image"><OrganArt organ={organ} asset="microscopic" alt="" /></div>
-          <button onClick={() => setModal("lesson")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
+          <button onClick={() => openLibrary(organ.id, "tissue")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
@@ -339,7 +361,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.clinicalNotes}</em><h3>{t.cards.commonConditions}</h3></div><FileText size={17} /></header>
           <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
-          <button onClick={() => setModal("lesson")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
+          <button onClick={() => openLibrary(organ.id, "conditions")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
         </article>
         <article className="system-card">
           <header><div><em>{t.cards.whereItWorks}</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
@@ -357,15 +379,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
       {modal && <LearningModal type={modal} organ={organ} t={t} onClose={() => setModal(null)} />}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.library.close} onClick={() => setMobileLibrary(false)} />}
+      </>}
     </main>
   );
 }
 
 const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
-  quiz: "?",
   animation: "▶",
   system: "⌖",
-  lesson: "✦",
 };
 
 function LearningModal({
@@ -380,13 +401,7 @@ function LearningModal({
   onClose: () => void;
 }) {
   const vars = { organ: organ.name, location: organ.location };
-  const title =
-    type === "quiz" ? format(t.modal.quizTitle, vars)
-    : type === "animation" ? format(t.modal.motionTitle, vars)
-    // Avoids gluing onto `system`, whose wording varies per organ, and stays
-    // grammatical for the plural organs too.
-    : type === "system" ? format(t.modal.bodyTitle, vars)
-    : format(t.modal.insideTitle, vars);
+  const title = format(type === "animation" ? t.modal.motionTitle : t.modal.bodyTitle, vars);
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -401,14 +416,7 @@ function LearningModal({
         <span className="modal-icon">{MODAL_ICON[type]}</span>
         <em>{t.modal.guided}</em>
         <h2 id="modal-title">{title}</h2>
-        {type === "quiz" ? (
-          <div className="quiz-options">
-            <p>{format(t.modal.quizPrompt, vars)}</p>
-            <button onClick={onClose}>{t.modal.quizA}</button>
-            <button onClick={onClose}>{t.modal.quizB}</button>
-            <button onClick={onClose}>{t.modal.quizC}</button>
-          </div>
-        ) : type === "system" ? (
+        {type === "system" ? (
           <>
             <p>{format(t.modal.systemIntro, vars)}</p>
             {/* Shown whole rather than cropped into the circular demo — the
@@ -426,7 +434,7 @@ function LearningModal({
         ) : (
           <>
             <p>{t.modal.lessonBody}</p>
-            <div className={`modal-demo ${type === "animation" ? "moving" : ""}`}><OrganArt organ={organ} asset="organ" alt="" /></div>
+            <div className="modal-demo moving"><OrganArt organ={organ} asset="organ" alt="" /></div>
             <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
           </>
         )}

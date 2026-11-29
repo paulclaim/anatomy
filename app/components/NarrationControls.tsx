@@ -5,12 +5,13 @@ import type { UiDictionary } from "../i18n/types";
 import type { Narration } from "../lib/narration";
 import { SPEECH_RATES, type SpeechController, type SpeechState } from "../lib/speech-controller";
 
-export function NarrationControls({ player, state, fallback, t, hasChildren, onModeChange }: {
+export function NarrationControls({ player, state, fallback, t, hasChildren, showCurrentTitle, onModeChange }: {
   player: SpeechController;
   state: SpeechState;
   fallback: Narration;
   t: UiDictionary["narration"];
   hasChildren: boolean;
+  showCurrentTitle?: boolean;
   onModeChange: (childrenMode: boolean) => void;
 }) {
   const speaking = state.status === "speaking";
@@ -22,6 +23,7 @@ export function NarrationControls({ player, state, fallback, t, hasChildren, onM
     : state.problem ? t.error
     : speaking ? `${t.speaking} · ${content.title}`
     : paused ? `${t.paused} · ${content.title}`
+    : showCurrentTitle ? content.title
     : t.ready;
 
   return (
