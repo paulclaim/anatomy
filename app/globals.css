@@ -1369,3 +1369,47 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 .study-source { display: inline-block; margin-block-start: 12px; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 680px) { .circulation-layout { grid-template-columns: 1fr; } }
+
+.body-map-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.body-map-board {
+  display: grid; justify-items: center; gap: 8px; background-color: #f4eee7;
+  background-image: linear-gradient(#725d4611 1px, transparent 1px), linear-gradient(90deg, #725d4611 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.body-map-sides { display: flex; gap: 4px; flex-wrap: wrap; background: #fffaf4; border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.body-map-sides button { padding-inline: 14px; min-height: 44px; border-radius: 8px; }
+.body-map-sides [aria-pressed="true"] { background: #483c45; color: #fff9f2; }
+.body-map-figure { position: relative; width: min(100%, 260px); }
+.body-map-figure img { display: block; width: 100%; height: auto; }
+.body-marker {
+  position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px;
+  display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent;
+}
+.body-marker span, .body-map-index button span {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: #fffaf3; color: #544153; border: 1px solid #806477; font-size: 13px; font-weight: 700;
+}
+.body-marker span { box-shadow: 0 0 0 3px #fffaf480; }
+.body-marker:hover span, .body-marker[aria-pressed="true"] span { background: #60445d; color: #fff; }
+.body-marker[data-result="correct"] span { background: #316347; border-color: #316347; }
+.body-marker[data-result="incorrect"] span { background: #a04439; border-color: #a04439; }
+.body-map-detail h2 { margin-block: 0 5px; }
+.body-map-organ { display: flex; align-items: center; gap: 12px; margin-block-end: 14px; }
+.body-map-organ img { flex-shrink: 0; }
+.body-map-organ p { display: flex; align-items: start; gap: 6px; margin: 0; color: #625852; }
+.body-map-organ p svg { flex-shrink: 0; margin-block-start: 2px; }
+.body-map-index {
+  list-style: none; padding: 12px 0 0; margin-block: 16px 0; border-block-start: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.body-map-index button {
+  display: flex; align-items: center; gap: 5px; padding: 4px 8px; min-height: 44px;
+  border-radius: 10px; text-align: start;
+}
+.body-map-index button[aria-pressed="true"] { background: #efe4e7; }
+.body-map-index button span { width: 22px; height: 22px; }
+.body-map-quiz .course-feedback:empty { display: none; }
+@media (max-width: 680px) {
+  .body-map-layout { grid-template-columns: 1fr; }
+  .body-map-quiz { grid-row: 1; }
+}

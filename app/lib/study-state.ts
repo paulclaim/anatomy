@@ -23,7 +23,7 @@ export function readStudyLocation(search: string) {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
-    systemView: page === "systems" && system === "circulation" ? system : null,
+    systemView: page === "systems" && (system === "circulation" || system === "map") ? system : null,
     courseId: page === "lessons" ? getOrgan("lesson") : null,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,

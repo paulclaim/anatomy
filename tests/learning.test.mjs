@@ -137,5 +137,6 @@ test("review and system routes reopen only known structures and activities", () 
   assert.equal(readStudyLocation("?organ=lungs&review=left-atrium").reviewId, null);
   assert.equal(readStudyLocation("?view=lessons&review=left-atrium").reviewId, null);
   assert.equal(readStudyLocation("?view=systems&system=circulation").systemView, "circulation");
+  assert.equal(readStudyLocation("?view=systems&system=map").systemView, "map");
   assert.equal(readStudyLocation("?view=systems&system=unsupported").systemView, null);
 });

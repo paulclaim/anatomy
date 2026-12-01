@@ -22,8 +22,10 @@ import {
   Sparkles,
   Stethoscope,
   UserRound,
+  MapPin,
   X,
 } from "lucide-react";
+import { BodyMap } from "./BodyMap";
 import { CirculationLesson } from "./CirculationLesson";
 import { FunctionAnimation } from "./FunctionAnimation";
 import { FavoritesContent, ProfileContent } from "./LearnerContent";
@@ -35,6 +37,7 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { getBodyMapCopy } from "../i18n/body-map";
 import { getCirculationCopy } from "../i18n/circulation";
 import { getInteractionCopy } from "../i18n/interactions";
 import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
@@ -255,11 +258,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <CirculationLesson locale={locale.code} t={t} copy={copy} heart={organById.heart} lungs={organById.lungs}
           onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson}
           onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }} />
+      ) : systemView === "map" ? (
+        <BodyMap organs={organById} locale={locale.code} t={t} copy={copy}
+          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} />
       ) : (
         <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
           <div className="system-feature-links">
             <button type="button" onClick={() => openPage("systems", { systemView: "circulation" })}>
               <Heart size={22} aria-hidden /><strong lang={locale.code === "zh" ? "zh" : "en"}>{getCirculationCopy(locale.code).title}</strong>
+              <ArrowRight className="study-arrow" size={17} aria-hidden />
+            </button>
+            <button type="button" onClick={() => openPage("systems", { systemView: "map" })}>
+              <MapPin size={22} aria-hidden /><strong>{getBodyMapCopy(locale.code).title}</strong>
               <ArrowRight className="study-arrow" size={17} aria-hidden />
             </button>
           </div>
