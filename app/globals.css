@@ -1287,3 +1287,22 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .quiz-bar:has(.quiz-meta small[id]) { flex-wrap: wrap; }
   .quiz-bar:has(.quiz-meta small[id]) .quiz-meta { margin-inline-start: auto; }
 }
+
+.lesson-review { display: grid; gap: 12px; margin-block-end: 24px; }
+.review-resume {
+  display: flex; gap: 10px; align-items: center; justify-self: start; min-height: 44px;
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf3; color: var(--ink);
+  text-align: start;
+}
+.review-resume strong { margin-inline-start: 5px; }
+.lesson-review-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 34px); }
+.lesson-review-sheet h2 { display: flex; align-items: center; gap: 8px; margin-block: 0 10px; }
+.lesson-review-sheet p { margin: 0; color: var(--muted); }
+.lesson-review-list { list-style: none; padding: 0; margin: 0; }
+.lesson-review-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 5px;
+  border-block-start: 1px solid var(--line);
+}
+.lesson-review-list small { display: block; color: var(--muted); }
+.lesson-review-list button { min-height: 44px; text-align: end; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .lesson-review-sheet { grid-template-columns: 1fr; } }

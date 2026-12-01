@@ -61,9 +61,10 @@ export function SystemsPage({ organs, t, copy, onExplore, onLesson }: BaseProps 
   );
 }
 
-export function LessonCatalog({ organs, copy, onStart }: Pick<BaseProps, "organs" | "copy"> & { onStart: (id: OrganId) => void }) {
+export function LessonCatalog({ organs, copy, onStart, children }: Pick<BaseProps, "organs" | "copy"> & { onStart: (id: OrganId) => void; children: React.ReactNode }) {
   return (
     <LearningPage title={copy.lessonsTitle} intro={copy.lessonsIntro}>
+      {children}
       <ul className="course-list">
         {organs.map((organ) => (
           <li key={organ.id}>

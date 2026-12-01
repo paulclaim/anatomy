@@ -117,3 +117,23 @@ test("invalid learner storage cannot introduce unknown or duplicated favorite or
   assert.deepEqual(parseLearner('{"name":"  小明  ","favorites":["brain","brain","unknown","heart",1]}'),
     { name: "小明", favorites: ["heart", "brain"] });
 });
+
+test("structure mistakes are queued once for the next local day and cleared by a successful review", async () => {
+  const { parseReviews, startOfReviewDay, updateReviews } = await import("../app/lib/structure-review.ts");
+  const night = new Date(2026, 11, 1, 23, 58);
+  const morning = new Date(2026, 11, 2, 8, 30);
+  const missed = updateReviews([], "heart", "mitral", false, false, night);
+  assert.deepEqual(missed, [{ organId: "heart", structureId: "mitral", due: new Date(2026, 11, 2).getTime() }]);
+  assert.ok(missed[0].due > startOfReviewDay(night));
+  assert.equal(updateReviews(missed, "heart", "mitral", false, false, morning), missed);
+  assert.equal(updateReviews(missed, "heart", "mitral", true, false, morning), missed);
+  assert.equal(updateReviews(missed, "heart", "mitral", false, true, morning)[0].due, startOfReviewDay(morning, 1));
+  assert.deepEqual(updateReviews(missed, "heart", "mitral", true, true, morning), []);
+  assert.deepEqual(parseReviews(JSON.stringify([...missed, ...missed, { ...missed[0], organId: "lungs" }])), missed);
+});
+
+test("review routes reopen only known structures", () => {
+  assert.equal(readStudyLocation("?organ=heart&review=left-atrium").reviewId, "left-atrium");
+  assert.equal(readStudyLocation("?organ=lungs&review=left-atrium").reviewId, null);
+  assert.equal(readStudyLocation("?view=lessons&review=left-atrium").reviewId, null);
+});

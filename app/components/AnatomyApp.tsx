@@ -31,6 +31,7 @@ import { Measure, OrganComparison } from "./OrganComparison";
 import { OrganArt } from "./OrganArt";
 import { OrganViewer } from "./OrganViewer";
 import { NarrationControls } from "./NarrationControls";
+import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
 import { getInteractionCopy } from "../i18n/interactions";
@@ -38,12 +39,13 @@ import { getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { lessonNarration } from "../lib/learning";
 import {
-  getServerStudySearch, getStudySearch, loadLessonProgress, navigateStudy, readStudyLocation,
+  getServerStudySearch, getStudySearch, loadLessonProgress, navigateStudy, readStudyLocation, rememberLesson,
   saveLessonProgress, subscribeToStudyLocation, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
 } from "../lib/study-state";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import { comparisonReference, type OrganId } from "../lib/anatomy-data";
+import type { ReviewItem } from "../lib/structure-review";
 import { useLearner } from "../lib/learner";
 import type { LocaleConfig } from "../i18n/config";
 import { locales } from "../i18n/config";
@@ -103,13 +105,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
   const location = readStudyLocation(search);
-  const { page, courseId, entryId, entryFocus, noteId, organId } = location;
+  const { page, courseId, entryId, entryFocus, noteId, organId, reviewId } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
   const [mobileLibrary, setMobileLibrary] = useState(false);
-  const [quizActive, setQuizActive] = useState(false);
+  const [quizOpen, setQuizActive] = useState(false);
+  const quizActive = quizOpen || reviewId !== null;
   const contentRef = useRef<HTMLDivElement>(null);
   const quizTrigger = useRef<HTMLButtonElement>(null);
   const prefetched = useRef(new Set<OrganId>());
@@ -151,9 +154,13 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     return () => window.removeEventListener("popstate", resetAfterHistoryNavigation);
   }, [player]);
 
+  useEffect(() => {
+    if (courseId) rememberLesson(courseId);
+  }, [courseId]);
+
   const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
-    navigateStudy({ ...location, page: next, courseId: null, entryFocus: null, noteId: organId, ...changes });
+    navigateStudy({ ...location, page: next, courseId: null, reviewId: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setModal(null);
     setMobileLibrary(false);
@@ -165,12 +172,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     player.autoRead(lessonNarration(organById[id], organs, t, copy, locale.code, progressByOrgan[id] ?? loadLessonProgress(id)));
   };
 
+  const openReview = (item: ReviewItem) => openPage("explore", { organId: item.organId, reviewId: item.structureId });
+
   const openLibrary = (id: OrganId, focus: LibraryFocus) => openPage("library", { entryId: id, entryFocus: focus });
   const openNote = (id: OrganId) => openPage("notes", { noteId: id });
 
   const selectOrgan = (id: OrganId) => {
     if (page !== "explore") openPage("explore", { organId: id });
-    else navigateStudy({ ...location, organId: id });
+    else navigateStudy({ ...location, organId: id, reviewId: null });
     if (organById[id].illustrated) {
       ["organ", "microscopic", "location"].forEach((asset) => {
         const image = new Image();
@@ -242,7 +251,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           }}
           canRead={speech.supported === true} onAutoRead={player.autoRead} onRead={player.read}
           onBack={() => openPage("lessons")} onExplore={() => selectOrgan(courseOrgan.id)} />
-      ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson} />)}
+      ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson}>
+        <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel}
+          onStart={openLesson} onReview={openReview} onExplore={selectOrgan} />
+      </LessonCatalog>)}
       {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
         selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={selectOrgan} onNote={openNote} />}
       <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={(id) => navigateStudy({ ...location, noteId: id })} /></div>
@@ -303,12 +315,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onCompare={() => setModal("compare")}
           keyboardHint={actions.keyboardHint}
           quizActive={quizActive}
+          reviewId={reviewId}
           childrenMode={childrenMode}
           onStructureSelect={(hotspot) => player.autoRead(describeStructure(organ, hotspot, childrenMode))}
           onOrganClick={() => player.autoRead(organNarration)}
           onNarrate={player.autoRead}
           onRead={player.read}
           onQuizExit={() => {
+            if (reviewId) {
+              openPage("lessons");
+              return;
+            }
             setQuizActive(false);
             player.prepare(organNarration);
             window.requestAnimationFrame(() => quizTrigger.current?.focus());

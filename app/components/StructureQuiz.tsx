@@ -5,6 +5,7 @@ import { Check, Volume2, X } from "lucide-react";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { ViewerCopy } from "../i18n/viewer";
+import { recordStructureAnswer } from "../lib/structure-review";
 import type { Narration } from "../lib/narration";
 import { HeartDiagram, type MarkedAnswer } from "./HeartDiagram";
 import { ModalDialog } from "./ModalDialog";
@@ -28,9 +29,10 @@ type PickRef = { current: (hotspot: Hotspot) => void };
  * organ, so switching specimens restarts it without a resetting effect.
  */
 export function StructureQuiz({
-  organ, t, copy, presentation, keyboardHint, modelHintId, focusModel, pickRef, flash, screenY, onExit, onNarrate, onRead,
+  organ, reviewId, t, copy, presentation, keyboardHint, modelHintId, focusModel, pickRef, flash, screenY, onExit, onNarrate, onRead,
 }: {
   organ: Organ;
+  reviewId: string | null;
   copy: ViewerCopy;
   presentation: QuizPresentation;
   keyboardHint: string;
@@ -49,12 +51,13 @@ export function StructureQuiz({
   const [score, setScore] = useState(0);
   const [answer, setAnswer] = useState<(MarkedAnswer & { correct: boolean; picked: string; target: string; atTop: boolean }) | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
+  const answerLocked = useRef(false);
   const promptRef = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   const hotspots = organ.hotspots;
   const surfaceHotspots = hotspots.filter((spot) => spot.position !== undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const order = useMemo(() => shuffle(hotspots), [hotspots, seed]);
+  const order = useMemo(() => reviewId ? hotspots.filter((spot) => spot.id === reviewId) : shuffle(hotspots), [hotspots, reviewId, seed]);
   const target = order[step];
   const finished = step >= order.length;
   const hint = presentation === "model" ? keyboardHint : presentation === "diagram" ? copy.diagramHint : copy.descriptionHint;
@@ -87,8 +90,10 @@ export function StructureQuiz({
   // during render is not.
   useEffect(() => {
     pickRef.current = (hotspot) => {
-      if (!target || answer) return;
+      if (!target || answerLocked.current) return;
+      answerLocked.current = true;
       const correct = hotspot.id === target.id;
+      recordStructureAnswer(organ.id, target.id, correct, reviewId !== null);
       if (presentation === "model") {
         flash(hotspot.id, correct);
         if (!correct) flash(target.id, true);
@@ -113,6 +118,7 @@ export function StructureQuiz({
   }, [answer, finished, focusModel, presentation, seed, step]);
 
   const retry = () => {
+    answerLocked.current = false;
     setStep(0);
     setScore(0);
     setAnswer(null);
@@ -195,6 +201,7 @@ export function StructureQuiz({
             )}
           </div>
           <button ref={nextButton} className="quiz-next" type="button" onClick={() => {
+            answerLocked.current = false;
             setAnswer(null);
             setStep((value) => value + 1);
           }}>{step + 1 === order.length ? t.narration.finish : t.narration.next}</button>

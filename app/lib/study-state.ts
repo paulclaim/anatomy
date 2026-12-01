@@ -1,4 +1,4 @@
-import { organIds, type OrganId } from "./anatomy-data";
+import { organIds, structureById, type OrganId } from "./anatomy-data";
 
 const pages = ["explore", "systems", "lessons", "library", "notes"] as const;
 export type StudyPage = typeof pages[number];
@@ -17,9 +17,11 @@ export function readStudyLocation(search: string) {
   };
   const organId = getOrgan("organ") ?? "heart";
   const focus = params.get("focus");
+  const review = params.get("review");
   return {
     page,
     organId,
+    reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
     courseId: page === "lessons" ? getOrgan("lesson") : null,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,
@@ -48,6 +50,7 @@ export function navigateStudy(location: StudyLocation) {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
     lesson: location.courseId,
+    review: location.page === "explore" ? location.reviewId : null,
     entry: location.entryId === "heart" ? null : location.entryId,
     focus: location.entryFocus,
     note: location.page === "notes" && location.noteId !== location.organId ? location.noteId : null,
@@ -71,6 +74,22 @@ export type LessonProgress = {
 
 export const initialLessonProgress: LessonProgress = { step: 0, question: 0, picked: null, score: 0 };
 const progressKey = (id: OrganId) => `anatomy-lesson-v1:${id}`;
+const recentLessonKey = "anatomy-recent-lesson-v1";
+
+export function loadRecentLesson(): OrganId | null {
+  try {
+    const id = localStorage.getItem(recentLessonKey);
+    return isOrganId(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberLesson(id: OrganId) {
+  try { localStorage.setItem(recentLessonKey, id); }
+  catch { /* Resuming remains available for lessons with saved progress. */ }
+}
+
 
 export function parseLessonProgress(raw: string | null): LessonProgress {
   try {

@@ -34,6 +34,7 @@ type Props = {
   compare: boolean;
   onCompare: () => void;
   quizActive: boolean;
+  reviewId: string | null;
   onQuizExit: () => void;
   childrenMode: boolean;
   onStructureSelect: (hotspot: Hotspot) => void;
@@ -51,7 +52,7 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
+export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, reviewId, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const modelHintId = useId();
   const mountRef = useRef<HTMLDivElement>(null);
@@ -351,8 +352,9 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
 
       {quizActive && (
         <StructureQuiz
-          key={organ.id}
+          key={`${organ.id}:${reviewId ?? "full"}`}
           organ={organ}
+          reviewId={reviewId}
           t={t}
           copy={copy}
           presentation={presentation}
