@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleUserRound, Hand, Volume2 } from "lucide-react";
 import {
   getPathway,
@@ -15,6 +14,7 @@ import { getViewerCopy } from "../i18n/viewer";
 import type { UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import type { Narration } from "../lib/narration";
+import { pathwayQuizResult, type PathwayProgress } from "../lib/pathway-progress";
 import { LearningPage } from "./LearningPages";
 import { OrganArt } from "./OrganArt";
 
@@ -27,7 +27,10 @@ export function SystemPathwayLesson({
   t,
   copy,
   organs,
+  progress,
   canRead,
+  onProgress,
+  onPrepare,
   onAutoRead,
   onRead,
   onBack,
@@ -40,7 +43,10 @@ export function SystemPathwayLesson({
   t: UiDictionary;
   copy: LearningCopy;
   organs: Record<OrganId, Organ>;
+  progress: PathwayProgress;
   canRead: boolean;
+  onProgress: (progress: PathwayProgress) => void;
+  onPrepare: (item: Narration) => void;
   onAutoRead: (item: Narration) => void;
   onRead: (item: Narration) => void;
   onBack: () => void;
@@ -51,26 +57,22 @@ export function SystemPathwayLesson({
   const pathway = getPathway(pathwayId, locale);
   const lang = pathway.contentLang;
   const arrows = pathway.loop ? loopArrows : flowArrows;
-  const [active, setActive] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const { step: active, answers, completed } = progress;
   const currentStop = pathway.stops[active];
   const currentOrgan = currentStop.organ;
-  const finished = answers.length === pathway.order.length;
-  const correct = finished && pathway.order.every((stop, index) => stop === answers[index]);
+  const result = pathwayQuizResult(pathway.order, answers);
 
   const selectStop = (index: number) => {
-    setActive(index);
+    onProgress({ ...progress, step: index });
     onAutoRead(pathwayStopNarration(pathwayId, locale, index));
   };
 
   const chooseStop = (index: number) => {
     if (answers.includes(index)) return;
     const next = [...answers, index];
-    setAnswers(next);
-    if (next.length === pathway.order.length) {
-      const isCorrect = pathway.order.every((stop, position) => stop === next[position]);
-      onAutoRead(pathwayFeedbackNarration(pathwayId, locale, isCorrect));
-    }
+    const result = pathwayQuizResult(pathway.order, next);
+    onProgress({ ...progress, answers: next, completed: completed || result === true });
+    if (result !== null) onAutoRead(pathwayFeedbackNarration(pathwayId, locale, result));
   };
 
   return (
@@ -187,10 +189,10 @@ export function SystemPathwayLesson({
             </button>
           ))}
         </div>
-        {finished && (
+        {result !== null && (
           <p role="status" className="course-feedback">
-            <strong>{correct ? t.quiz.correct : t.quiz.wrong}</strong>
-            {!correct && (
+            <strong>{result ? t.quiz.correct : t.quiz.wrong}</strong>
+            {!result && (
               <span lang={lang}>
                 {" "}
                 {pathway.tryAgain}{" "}
@@ -201,7 +203,10 @@ export function SystemPathwayLesson({
         )}
         {answers.length > 0 && (
           <div className="study-actions">
-            <button type="button" onClick={() => setAnswers([])}>
+            <button type="button" onClick={() => {
+              onProgress({ ...progress, answers: [] });
+              onPrepare(pathwayQuizNarration(pathwayId, locale));
+            }}>
               {t.quiz.retry}
             </button>
           </div>

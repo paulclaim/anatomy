@@ -189,3 +189,28 @@ test("all system pathway lessons have valid organ links, orderings, and matching
     }
   }
 });
+
+test("pathway progress restores valid steps and partial answers, and rejects corrupt records", async () => {
+  const { getPathway, pathwayIds } = await import("../app/i18n/pathways.ts");
+  const { parsePathwayProgress, pathwayQuizResult } = await import("../app/lib/pathway-progress.ts");
+  for (const id of pathwayIds) {
+    const { order, stops } = getPathway(id, "en");
+    const partial = { step: 2, answers: order.slice(0, 2), completed: false };
+    const correct = { ...partial, answers: order };
+    const retry = { ...partial, answers: [], completed: true };
+    const wrong = { ...partial, answers: [...order].reverse() };
+    const restore = (progress) => parsePathwayProgress(id, JSON.stringify(progress));
+    assert.deepEqual(restore(partial), partial);
+    assert.deepEqual(restore(correct), { ...correct, completed: true });
+    assert.deepEqual(restore(retry), retry);
+    assert.deepEqual(restore(wrong), wrong);
+    assert.equal(pathwayQuizResult(order, partial.answers), null);
+    assert.equal(pathwayQuizResult(order, correct.answers), true);
+    assert.equal(pathwayQuizResult(order, wrong.answers), false);
+    assert.equal(restore({ ...partial, step: stops.length }), null);
+    assert.equal(restore({ ...partial, answers: [0, 0] }), null);
+    assert.equal(restore({ ...partial, answers: ["1"] }), null);
+    assert.equal(restore({ ...partial, completed: "true" }), null);
+    assert.equal(parsePathwayProgress(id, "broken"), null);
+  }
+});

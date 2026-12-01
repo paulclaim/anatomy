@@ -52,6 +52,9 @@ import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { lessonNarration } from "../lib/learning";
 import {
+  initialPathwayProgress, loadPathwayProgress, savePathwayProgress, type PathwayProgress,
+} from "../lib/pathway-progress";
+import {
   getServerStudySearch, getStudySearch, loadLessonProgress, navigateStudy, readStudyLocation, rememberLesson,
   saveLessonProgress, subscribeToStudyLocation, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
 } from "../lib/study-state";
@@ -127,6 +130,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const location = readStudyLocation(search);
   const { page, courseId, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
+  const [progressByPathway, setProgressByPathway] = useState<Partial<Record<PathwayId, PathwayProgress>>>({});
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
@@ -147,10 +151,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
   const courseProgress = courseId ? progressByOrgan[courseId] ?? loadLessonProgress(courseId) : null;
+  const getPathwayProgress = (id: PathwayId) => progressByPathway[id] ?? loadPathwayProgress(id);
+  const activePathwayProgress = (activePathway ? getPathwayProgress(activePathway) : null) ?? initialPathwayProgress;
   const narration = courseOrgan && courseProgress
     ? lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress)
     : activePathway
-      ? pathwayStopNarration(activePathway, locale.code, 0)
+      ? pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step)
       : organNarration;
   const filteredOrgans = useMemo(
     () =>
@@ -199,7 +205,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const openPathway = (id: PathwayId) => {
     openPage("systems", { systemView: id });
-    player.autoRead(pathwayStopNarration(id, locale.code, 0));
+    player.autoRead(pathwayStopNarration(id, locale.code, getPathwayProgress(id)?.step ?? initialPathwayProgress.step));
   };
 
   const openReview = (item: ReviewItem) => openPage("explore", { organId: item.organId, reviewId: item.structureId });
@@ -285,7 +291,13 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           t={t}
           copy={copy}
           organs={organById}
+          progress={activePathwayProgress}
           canRead={speech.supported === true}
+          onProgress={(progress) => {
+            const saved = savePathwayProgress(activePathway, progress);
+            setProgressByPathway((previous) => ({ ...previous, [activePathway]: saved }));
+          }}
+          onPrepare={player.prepare}
           onAutoRead={player.autoRead}
           onRead={player.read}
           onBack={() => openPage("systems")}
@@ -302,10 +314,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             {pathwayIds.map((id) => {
               const Icon = pathwayIcons[id];
               const pathway = getPathway(id, locale.code);
+              const progress = getPathwayProgress(id);
               return (
                 <button key={id} type="button" onClick={() => openPathway(id)}>
                   <Icon size={22} aria-hidden />
-                  <strong lang={pathway.contentLang}>{pathway.title}</strong>
+                  <span className="system-feature-copy">
+                    <strong lang={pathway.contentLang}>{pathway.title}</strong>
+                    {progress && <small>{progress.completed ? copy.pathwayCompleted : copy.resumePathway}</small>}
+                  </span>
                   <ArrowRight className="study-arrow" size={17} aria-hidden />
                 </button>
               );
