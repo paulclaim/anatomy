@@ -94,6 +94,20 @@ test("study links reopen the same organ and sanitize invalid route fields", () =
   assert.equal(readStudyLocation("?view=lessons&lesson=brain&focus=tissue").entryFocus, null);
 });
 
+test("the pupil experiment deep link belongs to the eye lesson only", () => {
+  const link = readStudyLocation("?view=lessons&lesson=eyeball&experiment=pupil");
+  assert.equal(link.courseId, "eyeball");
+  assert.equal(link.experiment, "pupil");
+  for (const url of [
+    "?view=lessons&lesson=eyeball",
+    "?view=lessons&lesson=eyeball&experiment=unknown",
+    "?view=lessons&lesson=heart&experiment=pupil",
+    "?view=systems&lesson=eyeball&experiment=pupil",
+  ]) {
+    assert.equal(readStudyLocation(url).experiment, null, url);
+  }
+});
+
 test("each specimen has a different, valid comparison and a localized function sequence", async () => {
   const { comparisonReference, organIds } = await import("../app/lib/anatomy-data.ts");
   const { getFunctionFlow } = await import("../app/i18n/function-flow.ts");

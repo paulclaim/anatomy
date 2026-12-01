@@ -41,6 +41,7 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { PupilExperiment } from "./PupilExperiment";
 import { SystemPathwayLesson } from "./SystemPathwayLesson";
 import { getBodyMapCopy } from "../i18n/body-map";
 import {
@@ -53,6 +54,7 @@ import {
 import { getInteractionCopy } from "../i18n/interactions";
 import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
+import { getPupilExperiment, pupilQuestionNarration } from "../i18n/pupil-experiment";
 import { lessonNarration } from "../lib/learning";
 import {
   initialPathwayProgress, loadPathwayProgress, savePathwayProgress, type PathwayProgress,
@@ -134,7 +136,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
   const location = readStudyLocation(search);
-  const { page, courseId, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
+  const { page, courseId, experiment, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [progressByPathway, setProgressByPathway] = useState<Partial<Record<PathwayId, PathwayProgress>>>({});
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
@@ -153,17 +155,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const favoriteOrgans = organs.filter(({ id }) => learner.favorites.includes(id));
   const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
   const courseOrgan = courseId ? organById[courseId] : null;
+  const pupilExperiment = getPupilExperiment(locale.code);
   const activePathway = page === "systems" && isPathwayId(systemView) ? systemView : null;
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
   const courseProgress = courseId ? progressByOrgan[courseId] ?? loadLessonProgress(courseId) : null;
   const getPathwayProgress = (id: PathwayId) => progressByPathway[id] ?? loadPathwayProgress(id);
   const activePathwayProgress = (activePathway ? getPathwayProgress(activePathway) : null) ?? initialPathwayProgress;
-  const narration = courseOrgan && courseProgress
-    ? lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress)
-    : activePathway
-      ? pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step)
-      : organNarration;
+  let narration = organNarration;
+  if (experiment) narration = pupilQuestionNarration(pupilExperiment);
+  else if (courseOrgan && courseProgress) narration = lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress);
+  else if (activePathway) narration = pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step);
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -197,7 +199,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
-    navigateStudy({ ...location, page: next, courseId: null, reviewId: null, systemView: null, entryFocus: null, noteId: organId, ...changes });
+    navigateStudy({ ...location, page: next, courseId: null, experiment: null, reviewId: null, systemView: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setModal(null);
     setMobileLibrary(false);
@@ -207,6 +209,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const openLesson = (id: OrganId) => {
     openPage("lessons", { courseId: id });
     player.autoRead(lessonNarration(organById[id], organs, t, copy, locale.code, progressByOrgan[id] ?? loadLessonProgress(id)));
+  };
+
+  const openPupilExperiment = () => {
+    openPage("lessons", { courseId: "eyeball", experiment: "pupil" });
+    player.autoRead(pupilQuestionNarration(pupilExperiment));
   };
 
   const openPathway = (id: PathwayId) => {
@@ -345,14 +352,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </div>
         </SystemsPage>
       ))}
-      {page === "lessons" && (courseOrgan && courseProgress ? (
+      {page === "lessons" && (experiment ? (
+        <PupilExperiment copy={pupilExperiment} onBack={() => openLesson("eyeball")}
+          onPrepare={player.prepare} onAutoRead={player.autoRead} />
+      ) : courseOrgan && courseProgress ? (
         <GuidedLesson key={courseOrgan.id} organ={courseOrgan} organs={organs} t={t} copy={copy} locale={locale.code}
           progress={courseProgress} onProgress={(progress) => {
             saveLessonProgress(courseOrgan.id, progress);
             setProgressByOrgan((previous) => ({ ...previous, [courseOrgan.id]: progress }));
           }}
           canRead={speech.supported === true} onAutoRead={player.autoRead} onRead={player.read}
-          onBack={() => openPage("lessons")} onExplore={() => openModel(courseOrgan.id)} />
+          onBack={() => openPage("lessons")} onExplore={() => openModel(courseOrgan.id)}
+          onExperiment={courseOrgan.id === "eyeball" ? openPupilExperiment : undefined} />
       ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson}>
         <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel}
           onStart={openLesson} onReview={openReview} onExplore={openModel} />

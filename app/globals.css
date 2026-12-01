@@ -971,6 +971,73 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .study-index strong, .study-index small { overflow-wrap: anywhere; }
 .study-sheet { min-width: 0; padding: clamp(14px,2.7vw,26px); border: 1px solid var(--line); border-radius: 17px; background: #fffaf3; }
 
+.pupil-experiment { max-width: 1020px; }
+.pupil-lab {
+  display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); grid-template-areas: "question observation" "result observation";
+  column-gap: clamp(16px, 4vw, 46px);
+}
+.pupil-notes { grid-area: question; align-self: end; }
+.pupil-choices { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+.pupil-choices legend { padding: 0; font: 600 clamp(22px, 3vw, 33px)/1.3 var(--font-serif), serif; }
+.pupil-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.pupil-options label {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 13px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fffaf3; cursor: pointer;
+}
+.pupil-options input { margin: 0; accent-color: var(--study-green); }
+.pupil-options label:has(input:checked) { border-color: var(--study-green); background: var(--study-soft); color: var(--study-green); }
+.pupil-options label:has(input:disabled) { cursor: default; }
+.pupil-notes .pupil-hint { margin-top: 12px; color: var(--study-ink-muted); }
+.pupil-result { grid-area: result; }
+.pupil-result p { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--study-soft); color: #254533; }
+.pupil-observe { grid-area: observation; min-width: 0; align-self: center; overflow: hidden; border: 1px solid #d8dcd6; border-radius: 18px; background: #f7faf5; }
+.pupil-stage {
+  position: relative; isolation: isolate; display: grid; place-items: center; min-height: clamp(124px, 24vw, 246px);
+  background: radial-gradient(ellipse at center, #2e4950, #172b34 76%);
+}
+.pupil-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: var(--light);
+  background: radial-gradient(ellipse at center, #fcf0c6, #91aead 80%);
+}
+.pupil-eye {
+  display: grid; place-items: center; width: min(73%, 314px); aspect-ratio: 2.35; overflow: hidden;
+  border: 2px solid #20373b; border-radius: 52% 48% 49% 51% / 57% 57% 43% 43%;
+  background: radial-gradient(ellipse at center, #f8fbf4 40%, #c4d1c6 88%);
+  box-shadow: 0 4px 16px #13252a46, inset 0 8px 14px #527d7633;
+}
+.pupil-iris {
+  position: relative; display: grid; place-items: center; width: 39%; aspect-ratio: 1; border: 3px solid #294a44; border-radius: 50%;
+  background: radial-gradient(circle, #986f3c 7%, #a48b56 25%, transparent 59%, #284c45 96%),
+    repeating-conic-gradient(#427567 0deg 4deg, #6c9c80 6deg, #355b55 8deg, #598571 11deg);
+}
+.pupil-iris::after {
+  content: ""; position: absolute; inset: 20% auto auto 24%; width: 14%; aspect-ratio: 1;
+  border-radius: 50%; background: #fffdf5; opacity: calc(.55 + .4 * var(--light));
+}
+.pupil-aperture { width: var(--pupil-size); aspect-ratio: 1; border-radius: 50%; background: #10191c; transition: width .16s ease-out; }
+.pupil-controls { display: grid; gap: 2px; padding: 12px 16px 14px; color: #254533; }
+.pupil-controls label { font-weight: 700; }
+.pupil-controls input { width: 100%; min-height: 36px; margin: 0; accent-color: var(--study-green); cursor: pointer; }
+.pupil-controls input:disabled { cursor: default; }
+.pupil-experiment input:focus-visible, .pupil-route summary:focus-visible { outline: 2px solid #694bb0; outline-offset: 3px; }
+.pupil-light-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.pupil-light-labels span { display: inline-flex; align-items: center; gap: 6px; }
+.pupil-follow-up { display: grid; gap: 12px; margin-top: 18px; }
+.pupil-route { padding: 4px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf3; }
+.pupil-route summary { padding: 10px 0; color: var(--study-green); font-weight: 700; cursor: pointer; }
+.pupil-route ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin: 0 0 8px; padding: 0; list-style: none; }
+.pupil-route li { position: relative; padding: 10px 12px; border-radius: 8px; background: var(--study-soft); }
+.pupil-route li h2 { font-size: 20px; margin-bottom: 3px; color: #254533; }
+.pupil-route-arrow { position: absolute; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); color: var(--study-green); }
+.pupil-route .study-source { display: inline-block; margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .pupil-lab, .pupil-route ol { grid-template-columns: minmax(0, 1fr); }
+  .pupil-lab { grid-template-areas: "question" "observation" "result"; }
+  .pupil-observe { margin-top: 16px; }
+  .pupil-route-arrow { top: calc(100% + 4px); left: 50%; transform: translateX(-50%) rotate(90deg); }
+}
+@media (prefers-reduced-motion: reduce) { .pupil-aperture { transition: none; } }
+
 .library-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .library-search, .library-filters select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf3; }
 .library-search { display: flex; align-items: center; gap: 8px; flex: 1 1 250px; padding: 0 10px; }

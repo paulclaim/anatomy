@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleHelp, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleHelp, Eye, Volume2 } from "lucide-react";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
+import { getPupilExperiment } from "../i18n/pupil-experiment";
 import { getViewerCopy } from "../i18n/viewer";
 import { format, type UiDictionary } from "../i18n/types";
 import { lessonNarration, lessonQuestions, lessonSteps, questionNarration, stepNarration } from "../lib/learning";
@@ -11,7 +12,7 @@ import type { LessonProgress } from "../lib/study-state";
 import { LearningPage } from "./LearningPages";
 import { OrganArt } from "./OrganArt";
 
-export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgress, canRead, onAutoRead, onRead, onBack, onExplore }: {
+export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgress, canRead, onAutoRead, onRead, onBack, onExplore, onExperiment }: {
   organ: Organ;
   organs: Organ[];
   t: UiDictionary;
@@ -24,6 +25,7 @@ export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgr
   onRead: (item: Narration) => void;
   onBack: () => void;
   onExplore: () => void;
+  onExperiment?: () => void;
 }) {
   const steps = lessonSteps(organ, t, copy, locale);
   const questions = lessonQuestions(organ, organs, locale, copy);
@@ -31,6 +33,7 @@ export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgr
   const step = steps[stepIndex];
   const question = questions[questionIndex];
   const result = format(t.quiz.score, { score: String(score), total: String(questions.length) });
+  const experiment = getPupilExperiment(locale);
 
   const advance = (next: LessonProgress) => {
     onProgress(next);
@@ -42,6 +45,9 @@ export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgr
       <div className="study-actions course-return">
         <button type="button" onClick={onBack}><ArrowLeft className="study-arrow" size={16} aria-hidden />{copy.back}</button>
         <button type="button" onClick={onExplore}>{copy.openModel}</button>
+        {onExperiment && <button type="button" onClick={onExperiment} lang={experiment.lang}>
+          <Eye size={17} aria-hidden />{experiment.title}
+        </button>}
       </div>
       <ol className="course-progress">
         {steps.map(({ title }, index) => <li key={title} aria-current={stepIndex === index ? "step" : undefined}>{title}</li>)}

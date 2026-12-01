@@ -23,12 +23,14 @@ export function readStudyLocation(search: string) {
   const focus = params.get("focus");
   const review = params.get("review");
   const system = params.get("system");
+  const courseId = page === "lessons" ? getOrgan("lesson") : null;
   return {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
     systemView: page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null,
-    courseId: page === "lessons" ? getOrgan("lesson") : null,
+    courseId,
+    experiment: courseId === "eyeball" && params.get("experiment") === "pupil" ? "pupil" as const : null,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,
     noteId: getOrgan("note") ?? organId,
@@ -56,6 +58,7 @@ export function navigateStudy(location: StudyLocation) {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
     lesson: location.courseId,
+    experiment: location.page === "lessons" && location.courseId === "eyeball" ? location.experiment : null,
     system: location.page === "systems" ? location.systemView : null,
     review: location.page === "explore" ? location.reviewId : null,
     entry: location.entryId === "heart" ? null : location.entryId,
