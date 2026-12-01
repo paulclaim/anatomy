@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
   Box,
   CircleDashed,
@@ -28,6 +28,7 @@ type Props = {
   t: UiDictionary;
   copy: ViewerCopy;
   openModelLabel: string;
+  keyboardHint: string;
   autoRotate: boolean;
   onAutoRotate: (enabled: boolean) => void;
   compare: boolean;
@@ -50,8 +51,9 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
+export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
+  const modelHintId = useId();
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
@@ -203,7 +205,14 @@ export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAuto
 
   useEffect(() => viewerRef.current?.setAutoRotate(autoRotate && !quizActive && !twoDimensional),
     [autoRotate, quizActive, twoDimensional]);
-  useEffect(() => viewerRef.current?.setQuizMode(quizActive && presentation === "model"), [quizActive, presentation]);
+  useEffect(() => {
+    const modelQuiz = quizActive && presentation === "model";
+    viewerRef.current?.setQuizMode(modelQuiz);
+    const canvas = mountRef.current?.querySelector("canvas");
+    if (modelQuiz) canvas?.setAttribute("aria-describedby", modelHintId);
+    else canvas?.removeAttribute("aria-describedby");
+  }, [quizActive, presentation, modelHintId]);
+  const focusModel = useCallback(() => mountRef.current?.querySelector("canvas")?.focus({ preventScroll: true }), []);
   useEffect(() => {
     if (!quizActive || !sectionRef.current) return;
     const controls = document.querySelector<HTMLElement>(".narration-panel");
@@ -248,7 +257,13 @@ export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAuto
   ];
 
   return (
-    <section className={`viewer-shell${twoDimensional ? " viewer-2d" : ""}`} ref={sectionRef} aria-label={format(t.viewer.title, { organ: organ.name })}>
+    <section className={`viewer-shell${twoDimensional ? " viewer-2d" : ""}`} ref={sectionRef}
+      aria-label={format(t.viewer.title, { organ: organ.name })}
+      onKeyDown={(event) => {
+        if (!quizActive || event.key !== "Escape" || (event.target instanceof Element && event.target.closest("dialog"))) return;
+        event.preventDefault();
+        onQuizExit();
+      }}>
       {!twoDimensional && <div className="viewer-glow" style={{ "--organ-accent": organ.accent } as React.CSSProperties} />}
       <div ref={mountRef} className="three-mount" hidden={twoDimensional} />
 
@@ -260,6 +275,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAuto
             className={`tool-button ${(activeTool === id || (id === "compare" && compare)) ? "active" : ""}`}
             onClick={() => handleTool(id)}
             disabled={status !== "ready"}
+            tabIndex={quizActive ? -1 : 0}
             aria-pressed={activeTool === id || (id === "compare" && compare)}
             title={label}
           >
@@ -340,6 +356,9 @@ export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAuto
           t={t}
           copy={copy}
           presentation={presentation}
+          keyboardHint={keyboardHint}
+          modelHintId={modelHintId}
+          focusModel={focusModel}
           pickRef={pickRef}
           flash={(id, correct) => viewerRef.current?.flash(id, correct)}
           screenY={(id) => viewerRef.current?.hotspotScreenY(id) ?? null}
@@ -387,7 +406,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, autoRotate, onAuto
       </button>
       )}
 
-      {!twoDimensional && <div className="view-caption">
+      {!twoDimensional && !quizActive && <div className="view-caption">
         <span>{t.viewer.caption}</span>
         <strong>{organ.scientificName}</strong>
       </div>}

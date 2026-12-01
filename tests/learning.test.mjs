@@ -93,3 +93,27 @@ test("study links reopen the same organ and sanitize invalid route fields", () =
   assert.equal(readStudyLocation("?view=lessons&lesson=invalid&focus=tissue").courseId, null);
   assert.equal(readStudyLocation("?view=lessons&lesson=brain&focus=tissue").entryFocus, null);
 });
+
+test("each specimen has a different, valid comparison and a localized function sequence", async () => {
+  const { comparisonReference, organIds } = await import("../app/lib/anatomy-data.ts");
+  const { getFunctionFlow } = await import("../app/i18n/function-flow.ts");
+  assert.deepEqual(Object.keys(comparisonReference).sort(), [...organIds].sort());
+  assert.equal(comparisonReference.brain, "eyeball");
+  assert.equal(comparisonReference.skin, "intestine");
+  for (const id of organIds) {
+    assert.notEqual(comparisonReference[id], id);
+    assert.ok(organIds.includes(comparisonReference[id]));
+  }
+  for (const { code } of locales) {
+    const sequences = organIds.map((id) => getFunctionFlow(code, id));
+    assert.equal(new Set(sequences.map((steps) => steps.join("|"))).size, organIds.length, code);
+    for (const steps of sequences) assert.equal(new Set(steps).size, 3, code);
+  }
+});
+
+test("invalid learner storage cannot introduce unknown or duplicated favorite organs", async () => {
+  const { parseLearner } = await import("../app/lib/learner.ts");
+  assert.deepEqual(parseLearner("broken"), { name: "", favorites: [] });
+  assert.deepEqual(parseLearner('{"name":"  小明  ","favorites":["brain","brain","unknown","heart",1]}'),
+    { name: "小明", favorites: ["heart", "brain"] });
+});

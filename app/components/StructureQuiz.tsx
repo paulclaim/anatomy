@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Volume2, X } from "lucide-react";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { ViewerCopy } from "../i18n/viewer";
 import type { Narration } from "../lib/narration";
 import { HeartDiagram, type MarkedAnswer } from "./HeartDiagram";
+import { ModalDialog } from "./ModalDialog";
 
 export type QuizPresentation = "model" | "diagram" | "descriptions";
 
@@ -27,11 +28,14 @@ type PickRef = { current: (hotspot: Hotspot) => void };
  * organ, so switching specimens restarts it without a resetting effect.
  */
 export function StructureQuiz({
-  organ, t, copy, presentation, pickRef, flash, screenY, onExit, onNarrate, onRead,
+  organ, t, copy, presentation, keyboardHint, modelHintId, focusModel, pickRef, flash, screenY, onExit, onNarrate, onRead,
 }: {
   organ: Organ;
   copy: ViewerCopy;
   presentation: QuizPresentation;
+  keyboardHint: string;
+  modelHintId: string;
+  focusModel: () => void;
   t: UiDictionary;
   pickRef: PickRef;
   flash: (id: string, correct: boolean) => void;
@@ -45,12 +49,15 @@ export function StructureQuiz({
   const [score, setScore] = useState(0);
   const [answer, setAnswer] = useState<(MarkedAnswer & { correct: boolean; picked: string; target: string; atTop: boolean }) | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
+  const promptRef = useRef<HTMLDivElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const hotspots = organ.hotspots;
+  const surfaceHotspots = hotspots.filter((spot) => spot.position !== undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const order = useMemo(() => shuffle(hotspots), [hotspots, seed]);
   const target = order[step];
   const finished = step >= order.length;
-  const hint = presentation === "model" ? t.quiz.hint : presentation === "diagram" ? copy.diagramHint : copy.descriptionHint;
+  const hint = presentation === "model" ? keyboardHint : presentation === "diagram" ? copy.diagramHint : copy.descriptionHint;
   const answerTemplate = presentation === "model" ? t.quiz.answer : copy.correctAnswer;
   const choices = useMemo(() => target && presentation === "descriptions"
     ? shuffle([target, ...hotspots.filter((spot) => spot.detail !== target.detail)
@@ -95,6 +102,16 @@ export function StructureQuiz({
     return () => { pickRef.current = () => {}; };
   });
 
+  useEffect(() => {
+    if (finished) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (answer) nextButton.current?.focus({ preventScroll: true });
+      else if (presentation === "model") focusModel();
+      else promptRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [answer, finished, focusModel, presentation, seed, step]);
+
   const retry = () => {
     setStep(0);
     setScore(0);
@@ -103,11 +120,21 @@ export function StructureQuiz({
     setSeed((value) => value + 1);
   };
 
+  const summary = (
+    <>
+      <p>{format(t.quiz.score, { score: String(score), total: String(order.length) })}</p>
+      <div className="quiz-summary-actions">
+        <button type="button" className="lesson-button" onClick={retry}>{t.quiz.retry}</button>
+        <button type="button" onClick={onExit}>{t.quiz.exit}</button>
+      </div>
+    </>
+  );
+
   return (
     <>
       {target && (
         <div className="quiz-bar" role="status" aria-live="polite">
-          <div className="quiz-prompt">
+          <div className="quiz-prompt" ref={promptRef} tabIndex={-1}>
             <em>{t.quiz.find}</em>
             <strong>{target.label}</strong>
           </div>
@@ -121,10 +148,20 @@ export function StructureQuiz({
                 />
               ))}
             </ol>
-            <small>{hint}</small>
+            <small id={presentation === "model" ? modelHintId : undefined}>{hint}</small>
           </div>
           {question && <button type="button" onClick={() => onRead(question)} aria-label={t.narration.readQuestion}><Volume2 size={16} /></button>}
           <button type="button" onClick={onExit} aria-label={t.quiz.exit}><X size={16} /></button>
+        </div>
+      )}
+
+      {target && presentation === "model" && (
+        <div className="quiz-model-choices" role="group" aria-label={t.viewer.structures} aria-describedby={modelHintId}>
+          {surfaceHotspots.map((spot, index) => (
+            <button key={spot.id} type="button" disabled={Boolean(answer)}
+              data-result={spot.id === answer?.targetId ? "correct" : spot.id === answer?.pickedId ? "incorrect" : undefined}
+              onClick={() => pickRef.current(spot)}>{index + 1}</button>
+          ))}
         </div>
       )}
 
@@ -157,24 +194,23 @@ export function StructureQuiz({
               </>
             )}
           </div>
-          <button className="quiz-next" type="button" onClick={() => {
+          <button ref={nextButton} className="quiz-next" type="button" onClick={() => {
             setAnswer(null);
             setStep((value) => value + 1);
           }}>{step + 1 === order.length ? t.narration.finish : t.narration.next}</button>
         </div>
       )}
 
-      {finished && (
-        <div className="quiz-summary" role={presentation === "model" ? "dialog" : "status"} aria-modal={presentation === "model" || undefined}>
-          <span className="modal-icon">{score === order.length ? "★" : "✓"}</span>
+      {finished && (presentation === "model" ? (
+        <ModalDialog title={t.quiz.done} closeLabel={t.modal.close} className="quiz-summary-modal" onClose={onExit}>
+          <div className="quiz-summary">{summary}</div>
+        </ModalDialog>
+      ) : (
+        <div className="quiz-summary">
           <h2>{t.quiz.done}</h2>
-          <p>{format(t.quiz.score, { score: String(score), total: String(order.length) })}</p>
-          <div className="quiz-summary-actions">
-            <button type="button" className="lesson-button" onClick={retry}>{t.quiz.retry}</button>
-            <button type="button" onClick={onExit}>{t.quiz.exit}</button>
-          </div>
+          <div role="status">{summary}</div>
         </div>
-      )}
+      ))}
     </>
   );
 }

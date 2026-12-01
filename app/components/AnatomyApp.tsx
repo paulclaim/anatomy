@@ -21,13 +21,19 @@ import {
   Share2,
   Sparkles,
   Stethoscope,
+  UserRound,
   X,
 } from "lucide-react";
+import { FunctionAnimation } from "./FunctionAnimation";
+import { FavoritesContent, ProfileContent } from "./LearnerContent";
+import { ModalDialog } from "./ModalDialog";
+import { Measure, OrganComparison } from "./OrganComparison";
 import { OrganArt } from "./OrganArt";
 import { OrganViewer } from "./OrganViewer";
 import { NarrationControls } from "./NarrationControls";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { getInteractionCopy } from "../i18n/interactions";
 import { getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { lessonNarration } from "../lib/learning";
@@ -37,28 +43,19 @@ import {
 } from "../lib/study-state";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
-import type { OrganId } from "../lib/anatomy-data";
+import { comparisonReference, type OrganId } from "../lib/anatomy-data";
+import { useLearner } from "../lib/learner";
 import type { LocaleConfig } from "../i18n/config";
 import { locales } from "../i18n/config";
 import { buildOrgans, indexOrgans, type Organ } from "../i18n/merge";
 import { format, type Dictionary, type UiDictionary } from "../i18n/types";
 
-type Modal = "animation" | "system" | null;
+type Modal = "animation" | "system" | "compare" | "profile" | "favorites" | null;
 
 const navigation = [
   ["explore", Compass], ["systems", BrainCircuit], ["lessons", BookOpen],
   ["library", LibraryBig], ["notes", NotebookPen],
 ] as const;
-
-/**
- * Measurements like "250–350 g" begin with a digit, which Unicode treats as
- * neutral — inside an RTL paragraph the range gets visually reversed. Digits
- * are not "strong" characters, so `unicode-bidi: plaintext` cannot rescue it;
- * the run has to be isolated as LTR explicitly.
- */
-function Measure({ children }: { children: string }) {
-  return <bdi dir={/^[\d(]/.test(children.trim()) ? "ltr" : "auto"}>{children}</bdi>;
-}
 
 /**
  * Switches language by swapping the leading path segment, so the current
@@ -99,6 +96,8 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
 export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dictionary: Dictionary }) {
   const t = dictionary.ui;
   const copy = useMemo(() => getLearningCopy(locale.code), [locale.code]);
+  const actions = getInteractionCopy(locale.code);
+  const { learner, saveName, toggleFavorite } = useLearner();
   const organs = useMemo(() => buildOrgans(dictionary.organs), [dictionary.organs]);
   const organById = useMemo(() => indexOrgans(organs), [organs]);
 
@@ -107,15 +106,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const { page, courseId, entryId, entryFocus, noteId, organId } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [autoRotate, setAutoRotate] = useState(true);
-  const [compare, setCompare] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
   const [mobileLibrary, setMobileLibrary] = useState(false);
   const [quizActive, setQuizActive] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const quizTrigger = useRef<HTMLButtonElement>(null);
   const prefetched = useRef(new Set<OrganId>());
   const organ = organById[organId];
-  const reference = organById[organId === "heart" ? "brain" : "heart"];
+  const reference = organById[comparisonReference[organId]];
+  const comparisonTitle = `${organ.name} ${t.compare.vs} ${reference.name}`;
+  const favoriteOrgans = organs.filter(({ id }) => learner.favorites.includes(id));
   const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
   const courseOrgan = courseId ? organById[courseId] : null;
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
@@ -143,7 +144,6 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     const resetAfterHistoryNavigation = () => {
       player.clear();
       setQuizActive(false);
-      setCompare(false);
       setModal(null);
       setMobileLibrary(false);
     };
@@ -155,7 +155,6 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     player.prepare(organNarration);
     navigateStudy({ ...location, page: next, courseId: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
-    setCompare(false);
     setModal(null);
     setMobileLibrary(false);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -173,13 +172,12 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     if (page !== "explore") openPage("explore", { organId: id });
     else navigateStudy({ ...location, organId: id });
     if (organById[id].illustrated) {
-      ["organ", "microscopic", "compare", "location"].forEach((asset) => {
+      ["organ", "microscopic", "location"].forEach((asset) => {
         const image = new Image();
         image.src = `/anatomy/${id}/${asset}.webp`;
       });
     }
     setMobileLibrary(false);
-    setCompare(false);
     setQuizActive(false);
     setModal(null);
     player.autoRead(describeOrgan(organById[id], speech.childrenMode));
@@ -218,7 +216,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search.placeholder} />
         </label>
         <LanguageSwitcher locale={locale} t={t} />
-        <button className="profile" aria-label={t.profile.open}><span>MA</span><ChevronDown size={15} /></button>
+        <button className="profile" type="button" aria-label={t.profile.open} aria-haspopup="dialog"
+          onClick={() => setModal("profile")}>
+          <span aria-hidden>{learner.name ? Array.from(learner.name).slice(0, 2).join("") : <UserRound size={17} />}</span>
+        </button>
         <button className="mobile-library-trigger" onClick={() => { if (page !== "explore") openPage("explore"); setMobileLibrary(true); }} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
@@ -253,26 +254,35 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <div className="panel-heading">
             <span>{t.library.title}</span>
             <button aria-label={t.library.close} className="mobile-close" onClick={() => setMobileLibrary(false)}><X size={17} /></button>
-            <button aria-label={t.library.saved}><Bookmark size={17} /></button>
+            <button type="button" aria-label={t.library.saved} aria-haspopup="dialog" onClick={() => setModal("favorites")}>
+              <Bookmark size={17} aria-hidden />
+            </button>
           </div>
           <div className="organ-list">
-            {filteredOrgans.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={`organ-item ${organId === item.id ? "active" : ""}`}
-                onClick={() => selectOrgan(item.id)}
-                onPointerEnter={() => prefetchOrgan(item.id)}
-                onFocus={() => prefetchOrgan(item.id)}
-                style={{ "--item-accent": item.accent } as React.CSSProperties}
-              >
-                <span className="organ-glyph">
-                  <OrganArt organ={item} asset="thumb" alt="" size={47} />
-                </span>
-                <span><b>{item.name}</b><small>{item.system}</small></span>
-                {organId === item.id && <Heart className="favorite" size={14} fill="currentColor" />}
-              </button>
-            ))}
+            {filteredOrgans.map((item) => {
+              const saved = learner.favorites.includes(item.id);
+              return (
+                <div className={`organ-list-row${organId === item.id ? " active" : ""}`} key={item.id}
+                  style={{ "--item-accent": item.accent } as React.CSSProperties}>
+                  <button
+                    type="button"
+                    className="organ-item"
+                    aria-pressed={organId === item.id}
+                    onClick={() => selectOrgan(item.id)}
+                    onPointerEnter={() => prefetchOrgan(item.id)}
+                    onFocus={() => prefetchOrgan(item.id)}
+                  >
+                    <span className="organ-glyph"><OrganArt organ={item} asset="thumb" alt="" size={47} /></span>
+                    <span><b>{item.name}</b><small>{item.system}</small></span>
+                  </button>
+                  <button type="button" className="favorite-control"
+                    aria-label={format(saved ? actions.removeFavorite : actions.addFavorite, { organ: item.name })}
+                    aria-pressed={saved} onClick={() => toggleFavorite(item.id)}>
+                    <Bookmark size={17} fill={saved ? "currentColor" : "none"} aria-hidden />
+                  </button>
+                </div>
+              );
+            })}
           </div>
           <button className="view-all" onClick={() => setQuery("")}>{t.library.viewAll} <ArrowRight size={14} /></button>
           <blockquote>
@@ -289,15 +299,20 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           openModelLabel={copy.openModel}
           autoRotate={autoRotate}
           onAutoRotate={setAutoRotate}
-          compare={compare}
-          onCompare={() => setCompare(!compare)}
+          compare={modal === "compare"}
+          onCompare={() => setModal("compare")}
+          keyboardHint={actions.keyboardHint}
           quizActive={quizActive}
           childrenMode={childrenMode}
           onStructureSelect={(hotspot) => player.autoRead(describeStructure(organ, hotspot, childrenMode))}
           onOrganClick={() => player.autoRead(organNarration)}
           onNarrate={player.autoRead}
           onRead={player.read}
-          onQuizExit={() => { setQuizActive(false); player.prepare(organNarration); }}
+          onQuizExit={() => {
+            setQuizActive(false);
+            player.prepare(organNarration);
+            window.requestAnimationFrame(() => quizTrigger.current?.focus());
+          }}
         />
 
         <aside className="info-panel" ref={contentRef}>
@@ -324,21 +339,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button className="lesson-button" data-reveal onClick={() => openLesson(organ.id)}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           <div className="action-grid" data-reveal>
             <button onClick={() => setModal("animation")}><Play size={15} /> {t.info.animate}</button>
-            <button onClick={() => { player.stop(); setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
-            <button onClick={() => setCompare(!compare)} className={compare ? "active" : ""}><Share2 size={15} /> {t.info.compare}</button>
+            <button ref={quizTrigger} onClick={() => { player.stop(); setQuizActive(true); setModal(null); }}><CircleHelp size={15} /> {t.info.quiz}</button>
+            <button aria-haspopup="dialog" onClick={() => setModal("compare")}><Share2 size={15} /> {t.info.compare}</button>
           </div>
         </aside>
       </div>
-
-      {compare && (
-        <section className="compare-strip" aria-label={t.compare.title}>
-          <div className="compare-organ"><OrganArt organ={organ} asset="thumb" alt="" /><span>{t.compare.comparing}</span><strong>{organ.name}</strong><small>{organ.system}</small></div>
-          <b>{t.compare.vs}</b>
-          <div className="compare-organ"><OrganArt organ={reference} asset="thumb" alt="" /><span>{t.compare.reference}</span><strong>{reference.name}</strong><small>{reference.system}</small></div>
-          <dl><div><dt>{t.compare.primaryRole}</dt><dd><Measure>{organ.function}</Measure></dd></div><div><dt>{t.compare.scale}</dt><dd><Measure>{organ.size}</Measure></dd></div></dl>
-          <button onClick={() => setCompare(false)} aria-label={t.compare.close}><X size={16} /></button>
-        </section>
-      )}
 
       <section className="learning-cards" aria-label={format(t.cards.resources, { organ: organ.name })}>
         <article className="curiosity-card">
@@ -350,9 +355,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           <button onClick={() => openLibrary(organ.id, "tissue")}>{t.cards.exploreTissue} <ArrowRight size={14} /></button>
         </article>
         <article>
-          <header><div><em>{t.cards.compareOrgans}</em><h3>{organ.comparison}</h3></div><Share2 size={17} /></header>
-          <div className="comparison-visual organ-card-image"><OrganArt organ={organ} asset="compare" alt="" /></div>
-          <button onClick={() => setCompare(true)}>{t.cards.openComparison} <ArrowRight size={14} /></button>
+          <header><div><em>{t.cards.compareOrgans}</em><h3>{comparisonTitle}</h3></div><Share2 size={17} /></header>
+          <div className="comparison-visual organ-card-image">
+            <OrganArt organ={organ} asset="thumb" alt="" /><OrganArt organ={reference} asset="thumb" alt="" />
+          </div>
+          <button aria-haspopup="dialog" onClick={() => setModal("compare")}>{t.cards.openComparison} <ArrowRight size={14} /></button>
         </article>
         <article>
           <header><div><em>{t.cards.functionAnimation}</em><h3>{organ.function}</h3></div><Play size={17} /></header>
@@ -365,7 +372,6 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             aria-label={format(t.cards.playAria, { organ: organ.name })}
           >
             <OrganArt organ={organ} asset="organ" alt="" />
-            <i className="function-pulse" />
             <span className="play-badge"><Play size={18} fill="currentColor" /></span>
           </button>
           <button onClick={() => setModal("animation")}>{t.cards.playAnimation} <ArrowRight size={14} /></button>
@@ -389,68 +395,50 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         </article>
       </section>
 
-      {modal && <LearningModal type={modal} organ={organ} t={t} onClose={() => setModal(null)} />}
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.library.close} onClick={() => setMobileLibrary(false)} />}
       </>}
+      {modal === "animation" && <ModalDialog title={format(t.modal.motionTitle, { organ: organ.name })}
+        closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
+        <FunctionAnimation organ={organ} locale={locale.code} copy={actions} t={t} />
+      </ModalDialog>}
+      {modal === "system" && <ModalDialog title={format(t.modal.bodyTitle, { organ: organ.name })}
+        closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
+        <SystemContent organ={organ} t={t} onClose={() => setModal(null)} />
+      </ModalDialog>}
+      {modal === "compare" && <ModalDialog title={comparisonTitle} closeLabel={t.compare.close}
+        className="wide" onClose={() => setModal(null)}>
+        <OrganComparison organ={organ} reference={reference} t={t} />
+      </ModalDialog>}
+      {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} onClose={() => setModal(null)}>
+        <ProfileContent copy={actions} name={learner.name}
+          completed={organs.filter(({ id }) => (progressByOrgan[id] ?? loadLessonProgress(id)).question === 2).length}
+          total={organs.length} favorites={favoriteOrgans.length} favoritesLabel={t.library.saved}
+          storageError={copy.storageError} onSave={(name) => {
+            const saved = saveName(name);
+            if (saved) setModal(null);
+            return saved;
+          }} onFavorites={() => setModal("favorites")} />
+      </ModalDialog>}
+      {modal === "favorites" && <ModalDialog title={t.library.saved} closeLabel={t.modal.close} onClose={() => setModal(null)}>
+        <FavoritesContent organs={favoriteOrgans} copy={actions} onExplore={selectOrgan} onRemove={toggleFavorite} />
+      </ModalDialog>}
     </main>
   );
 }
 
-const MODAL_ICON: Record<Exclude<Modal, null>, string> = {
-  animation: "▶",
-  system: "⌖",
-};
-
-function LearningModal({
-  type,
-  organ,
-  t,
-  onClose,
-}: {
-  type: Exclude<Modal, null>;
-  organ: Organ;
-  t: UiDictionary;
-  onClose: () => void;
-}) {
-  const vars = { organ: organ.name, location: organ.location };
-  const title = format(type === "animation" ? t.modal.motionTitle : t.modal.bodyTitle, vars);
-
+function SystemContent({ organ, t, onClose }: { organ: Organ; t: UiDictionary; onClose: () => void }) {
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section
-        className={`learning-modal ${type === "system" ? "wide" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <button className="modal-close" onClick={onClose} aria-label={t.modal.close}><X size={18} /></button>
-        <span className="modal-icon">{MODAL_ICON[type]}</span>
-        <em>{t.modal.guided}</em>
-        <h2 id="modal-title">{title}</h2>
-        {type === "system" ? (
-          <>
-            <p>{format(t.modal.systemIntro, vars)}</p>
-            {/* Shown whole rather than cropped into the circular demo — the
-                point of this view is the figure and its vessels. */}
-            <figure className="modal-figure">
-              <OrganArt organ={organ} asset="location" alt="" />
-            </figure>
-            <dl className="modal-facts">
-              <div><dt>{t.modal.system}</dt><dd>{organ.system}</dd></div>
-              <div><dt>{t.modal.primaryRole}</dt><dd><Measure>{organ.function}</Measure></dd></div>
-              <div><dt>{t.modal.bloodSupply}</dt><dd><Measure>{organ.bloodSupply}</Measure></dd></div>
-            </dl>
-            <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
-          </>
-        ) : (
-          <>
-            <p>{t.modal.lessonBody}</p>
-            <div className="modal-demo moving"><OrganArt organ={organ} asset="organ" alt="" /></div>
-            <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
-          </>
-        )}
-      </section>
-    </div>
+    <>
+      <p>{format(t.modal.systemIntro, { organ: organ.name, location: organ.location })}</p>
+      <figure className="modal-figure">
+        <OrganArt organ={organ} asset="location" alt="" />
+      </figure>
+      <dl className="modal-facts">
+        <div><dt>{t.modal.system}</dt><dd>{organ.system}</dd></div>
+        <div><dt>{t.modal.primaryRole}</dt><dd><Measure>{organ.function}</Measure></dd></div>
+        <div><dt>{t.modal.bloodSupply}</dt><dd><Measure>{organ.bloodSupply}</Measure></dd></div>
+      </dl>
+      <button className="lesson-button" onClick={onClose}>{t.modal.continueExploring} <ArrowRight size={16} /></button>
+    </>
   );
 }

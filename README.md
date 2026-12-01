@@ -10,6 +10,11 @@
 - **心脏标注**：在 3D 模型上观察主动脉弓，在剖面示意图上识别主动脉、四个心腔和二尖瓣。心脏标注测验使用同一张剖面图。示意图参考 [NHLBI 心脏血流资料](https://www.nhlbi.nih.gov/health/heart/blood-flow)。
 - **2D 降级**：3D 加载失败时可重试，也可用剖面图或器官插图和结构说明继续学习及答题。
 
+- **器官对比**：对比卡片和弹窗使用同一对器官。弹窗并排展示双方的系统、功能、大小与重量。
+- **功能动画**：九个器官各有三步功能示意，可播放、暂停、从头播放或点击任一步。过程参考 [NHLBI 心脏](https://www.nhlbi.nih.gov/health/heart/blood-flow)、[NHLBI 肺](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits)、[NIDDK 消化系统](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works)、[NIDDK 肾脏](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work)、[NEI 眼睛](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work)和 [NINDS 大脑](https://www.ninds.nih.gov/health-information/public-education/brain-basics)。
+- **档案与收藏**：档案可保存本机浏览器中的显示名称，并查看已完成课程和收藏。器官库每行可收藏或取消收藏，顶部书签按钮打开收藏清单。
+- **3D 测验**：用方向键旋转模型，圆点编号与可通过 Tab 访问的作答按钮对应。按 Enter 作答，Esc 退出并把焦点返回测验入口。
+
 ## 语音与儿童讲解
 
 - 点击器官库中的器官、3D 器官本身或结构圆点，会自动朗读对应说明；再次点击同一结构可以重听。首次打开页面保持安静，点击后开始。

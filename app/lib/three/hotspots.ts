@@ -41,7 +41,7 @@ function rgba(color: THREE.Color, alpha: number) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function dotTexture(hex: string) {
+function dotTexture(hex: string, number?: number) {
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -73,6 +73,21 @@ function dotTexture(hex: string) {
   ctx.fillStyle = rgba(color, 1);
   ctx.fill();
 
+  if (number !== undefined) {
+    ctx.beginPath();
+    ctx.arc(c, c, size * 0.29, 0, TAU);
+    ctx.fillStyle = "#fffdf9";
+    ctx.fill();
+    ctx.strokeStyle = hex;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.font = "700 58px system-ui";
+    ctx.fillStyle = "#2d2423";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(number), c, c + 2);
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -101,6 +116,7 @@ function ringTexture() {
  */
 export class HotspotLayer {
   private markers: Marker[] = [];
+  private numbered = false;
   private ring = ringTexture();
   private group = new THREE.Group();
   private pixelScale = 0.021;
@@ -137,7 +153,7 @@ export class HotspotLayer {
     hotspots.forEach((hotspot, index) => {
       const dot = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: dotTexture(hotspot.color),
+          map: dotTexture(hotspot.color, this.numbered ? index + 1 : undefined),
           transparent: true,
           depthWrite: false,
           depthTest: true,
@@ -177,6 +193,18 @@ export class HotspotLayer {
     this.applyScale();
   }
 
+  setNumbered(enabled: boolean) {
+    if (this.numbered === enabled) return;
+    this.numbered = enabled;
+    this.markers.forEach(({ dot, hotspot }, index) => {
+      const material = dot.material;
+      material.map?.dispose();
+      material.map = dotTexture(hotspot.color, enabled ? index + 1 : undefined);
+      material.needsUpdate = true;
+    });
+    this.applyScale();
+  }
+
   flash(id: string, correct: boolean) {
     this.flashes.set(id, { correct, until: this.time + FLASH_SECONDS });
   }
@@ -196,7 +224,7 @@ export class HotspotLayer {
     this.markers.forEach((marker) => {
       // Dots keep most of their size as they fade so they stay readable right
       // up to the silhouette instead of shrinking into specks.
-      const scale = this.pixelScale * (1 + marker.emphasis * 0.3) * (0.74 + 0.26 * marker.opacity);
+      const scale = this.pixelScale * (this.numbered ? 1.4 : 1) * (1 + marker.emphasis * 0.3) * (0.74 + 0.26 * marker.opacity);
       marker.dot.scale.setScalar(scale);
     });
   }

@@ -522,6 +522,7 @@ export class AnatomyViewer {
 
   setQuizMode(enabled: boolean) {
     this.quizMode = enabled;
+    this.hotspots.setNumbered(enabled);
     this.select(null);
     this.hotspots.clearFlash();
     this.dirty = true;
@@ -603,12 +604,19 @@ export class AnatomyViewer {
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
+    const { key } = event;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "Escape"].includes(key)) return;
+    if (key !== "Escape") event.preventDefault();
     const pivot = this.organ?.pivot;
-    if (event.key === "ArrowLeft" && pivot) pivot.rotation.y -= 0.08;
-    if (event.key === "ArrowRight" && pivot) pivot.rotation.y += 0.08;
-    if (event.key === "+") this.camera.position.z = Math.max(4.8, this.camera.position.z - 0.35);
-    if (event.key === "-") this.camera.position.z = Math.min(12, this.camera.position.z + 0.35);
-    if (event.key === "Escape") this.select(null);
+    if (pivot) {
+      if (key === "ArrowLeft") pivot.rotation.y -= 0.12;
+      if (key === "ArrowRight") pivot.rotation.y += 0.12;
+      if (key === "ArrowUp") pivot.rotation.x = Math.max(-Math.PI / 2, pivot.rotation.x - 0.12);
+      if (key === "ArrowDown") pivot.rotation.x = Math.min(Math.PI / 2, pivot.rotation.x + 0.12);
+    }
+    if (key === "+") this.camera.position.z = Math.max(4.8, this.camera.position.z - 0.35);
+    if (key === "-") this.camera.position.z = Math.min(12, this.camera.position.z + 0.35);
+    if (key === "Escape") this.select(null);
     this.dirty = true;
   };
 

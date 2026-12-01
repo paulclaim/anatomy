@@ -169,3 +169,16 @@ export const organIds = organStructures.map((organ) => organ.id);
 export const structureById = Object.fromEntries(
   organStructures.map((organ) => [organ.id, organ]),
 ) as Record<OrganId, OrganStructure>;
+
+/** The default comparison shown in each specimen card. */
+export const comparisonReference = {
+  heart: "brain",
+  brain: "eyeball",
+  lungs: "heart",
+  liver: "intestine",
+  kidneys: "liver",
+  eyeball: "brain",
+  intestine: "liver",
+  pancreas: "liver",
+  skin: "intestine",
+} as const satisfies Record<OrganId, OrganId>;
