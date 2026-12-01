@@ -720,6 +720,7 @@ export class AnatomyViewer {
     this.scene.environment?.dispose();
     (this.contactShadow.material as THREE.MeshBasicMaterial).map?.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     canvas.remove();
   }
 }

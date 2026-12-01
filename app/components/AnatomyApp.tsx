@@ -37,7 +37,7 @@ import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
 import { getCirculationCopy } from "../i18n/circulation";
 import { getInteractionCopy } from "../i18n/interactions";
-import { getViewerCopy } from "../i18n/viewer";
+import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { lessonNarration } from "../lib/learning";
 import {
@@ -48,6 +48,7 @@ import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import { comparisonReference, type OrganId } from "../lib/anatomy-data";
 import type { ReviewItem } from "../lib/structure-review";
+import { prefersIllustratedView, type ViewMode } from "../lib/illustrated-view";
 import { useLearner } from "../lib/learner";
 import type { LocaleConfig } from "../i18n/config";
 import { locales } from "../i18n/config";
@@ -109,6 +110,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const location = readStudyLocation(search);
   const { page, courseId, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
+  const [viewMode, setViewMode] = useState<ViewMode | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
   const [query, setQuery] = useState("");
@@ -194,6 +196,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     player.autoRead(describeOrgan(organById[id], speech.childrenMode));
   };
 
+  const openModel = (id: OrganId) => {
+    selectOrgan(id);
+    setViewMode("model");
+  };
+
   const changeExplanation = (enabled: boolean) => {
     player.setChildrenMode(enabled);
     const structure = organ.hotspots.find((hotspot) => speech.current?.id === `structure:${organ.id}:${hotspot.id}`);
@@ -204,7 +211,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   // Warms the model in the HTTP cache while the pointer is still travelling,
   // so the switch usually renders without a visible loading pass.
   const prefetchOrgan = (id: OrganId) => {
-    if (id === organId || prefetched.current.has(id)) return;
+    if (id === organId || prefetched.current.has(id) || viewMode === "illustration" || prefersIllustratedView()) return;
     prefetched.current.add(id);
     void fetch(organById[id].model, { priority: "low" } as RequestInit).catch(() => {});
   };
@@ -246,9 +253,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
       {page === "systems" && (systemView === "circulation" ? (
         <CirculationLesson locale={locale.code} t={t} copy={copy} heart={organById.heart} lungs={organById.lungs}
-          onBack={() => openPage("systems")} onExplore={selectOrgan} onLesson={openLesson} />
+          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson}
+          onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }} />
       ) : (
-        <SystemsPage organs={organs} t={t} copy={copy} onExplore={selectOrgan} onLesson={openLesson}>
+        <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
           <div className="system-feature-links">
             <button type="button" onClick={() => openPage("systems", { systemView: "circulation" })}>
               <Heart size={22} aria-hidden /><strong lang={locale.code === "zh" ? "zh" : "en"}>{getCirculationCopy(locale.code).title}</strong>
@@ -264,13 +272,13 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             setProgressByOrgan((previous) => ({ ...previous, [courseOrgan.id]: progress }));
           }}
           canRead={speech.supported === true} onAutoRead={player.autoRead} onRead={player.read}
-          onBack={() => openPage("lessons")} onExplore={() => selectOrgan(courseOrgan.id)} />
+          onBack={() => openPage("lessons")} onExplore={() => openModel(courseOrgan.id)} />
       ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson}>
         <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel}
-          onStart={openLesson} onReview={openReview} onExplore={selectOrgan} />
+          onStart={openLesson} onReview={openReview} onExplore={openModel} />
       </LessonCatalog>)}
       {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
-        selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={selectOrgan} onNote={openNote} />}
+        selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={openModel} onNote={openNote} />}
       <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={(id) => navigateStudy({ ...location, noteId: id })} /></div>
 
       {page === "explore" && <>
@@ -295,7 +303,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
                     className="organ-item"
                     aria-pressed={organId === item.id}
                     onClick={() => selectOrgan(item.id)}
-                    onPointerEnter={() => prefetchOrgan(item.id)}
+                    onPointerEnter={(event) => { if (event.pointerType === "mouse") prefetchOrgan(item.id); }}
                     onFocus={() => prefetchOrgan(item.id)}
                   >
                     <span className="organ-glyph"><OrganArt organ={item} asset="thumb" alt="" size={47} /></span>
@@ -323,6 +331,9 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           t={t}
           copy={getViewerCopy(locale.code)}
           openModelLabel={copy.openModel}
+          illustratedLabel={getIllustratedLabel(locale.code)}
+          mode={viewMode}
+          onModeChange={setViewMode}
           autoRotate={autoRotate}
           onAutoRotate={setAutoRotate}
           compare={modal === "compare"}
@@ -451,7 +462,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           }} onFavorites={() => setModal("favorites")} />
       </ModalDialog>}
       {modal === "favorites" && <ModalDialog title={t.library.saved} closeLabel={t.modal.close} onClose={() => setModal(null)}>
-        <FavoritesContent organs={favoriteOrgans} copy={actions} onExplore={selectOrgan} onRemove={toggleFavorite} />
+        <FavoritesContent organs={favoriteOrgans} copy={actions} onExplore={openModel} onRemove={toggleFavorite} />
       </ModalDialog>}
     </main>
   );

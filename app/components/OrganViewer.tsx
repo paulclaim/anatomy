@@ -5,7 +5,6 @@ import {
   Box,
   CircleDashed,
   Layers3,
-  Maximize2,
   RotateCcw,
   ScanLine,
   Search,
@@ -21,6 +20,7 @@ import type { ViewerCopy } from "../i18n/viewer";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { AnatomyViewer } from "../lib/three/viewer";
+import { prefersIllustratedView, subscribeToViewPreference, type ViewMode } from "../lib/illustrated-view";
 import { describeStructure, type Narration } from "../lib/narration";
 
 type Props = {
@@ -28,6 +28,9 @@ type Props = {
   t: UiDictionary;
   copy: ViewerCopy;
   openModelLabel: string;
+  illustratedLabel: string;
+  mode: ViewMode | null;
+  onModeChange: (mode: ViewMode) => void;
   keyboardHint: string;
   autoRotate: boolean;
   onAutoRotate: (enabled: boolean) => void;
@@ -52,7 +55,7 @@ function useAuthoringFlag() {
   );
 }
 
-export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, reviewId, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
+export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, mode, onModeChange, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, reviewId, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const modelHintId = useId();
   const mountRef = useRef<HTMLDivElement>(null);
@@ -67,14 +70,16 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
   );
   const [slowLoad, setSlowLoad] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [diagramOpen, setDiagramOpen] = useState(false);
   const [diagramSelection, setDiagramSelection] = useState<string | undefined>();
   const pendingLoad = useRef<AbortController | null>(null);
-  const status = load.id === organ.id || load.status === "error" ? load.status : "loading";
+  const prefersIllustration = useSyncExternalStore(subscribeToViewPreference, prefersIllustratedView, () => true);
+  const wantsModel = mode ? mode === "model" : !prefersIllustration;
+  const status = !wantsModel ? "illustration"
+    : load.id === organ.id || load.status === "error" ? load.status : "loading";
   const isHeart = organ.id === "heart";
-  const showDiagram = isHeart && (diagramOpen || quizActive || status === "error");
+  const showDiagram = isHeart && (quizActive || status === "illustration" || status === "error");
   const presentation: QuizPresentation = isHeart ? "diagram" : status === "ready" ? "model" : "descriptions";
-  const twoDimensional = showDiagram || status === "error" || (quizActive && presentation !== "model");
+  const twoDimensional = showDiagram || status === "illustration" || status === "error" || (quizActive && presentation !== "model");
   const diagramSpot = organ.hotspots.find((spot) => spot.id === diagramSelection);
   const [activeTool, setActiveTool] = useState<string | null>(null);
 
@@ -99,8 +104,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
   }, [authoring]);
 
   // A typical organ is ready well inside a second — flashing a loading panel for
-  // that reads as jank. It only appears if the fetch is genuinely slow; the flag
-  // is cleared by onLoading when the next load starts.
+  // that hides the preview. Show progress for slower loads only.
   useEffect(() => {
     if (status !== "loading") return;
     const timer = window.setTimeout(() => setSlowLoad(true), 900);
@@ -144,6 +148,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
   }, []);
 
   useEffect(() => {
+    if (!wantsModel) return;
     let cancelled = false;
     let viewer: AnatomyViewer | null = null;
     let canvas: HTMLCanvasElement | null = null;
@@ -197,7 +202,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
       viewerRef.current = null;
       viewer?.dispose();
     };
-  }, [attempt, startLoad]);
+  }, [attempt, startLoad, wantsModel]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -231,6 +236,12 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
   const calloutRef = useCallback((node: HTMLDivElement | null) => {
     viewerRef.current?.attachCallout(node);
   }, []);
+
+  const showModel = () => {
+    setLoad({ id: organ.id, status: "loading", progress: 0 });
+    setActiveTool(null);
+    onModeChange("model");
+  };
 
   const handleTool = (tool: string) => {
     const viewer = viewerRef.current;
@@ -310,16 +321,18 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
         <div className="model-recovery">
           <p role="status">{copy.modelError}</p>
           <button type="button" onClick={() => {
-            setLoad({ id: organ.id, status: "loading", progress: 0 });
-            setDiagramOpen(false);
+            showModel();
             setAttempt((value) => value + 1);
           }}>{copy.retryModel}</button>
         </div>
       )}
 
-      {isHeart && !quizActive && status !== "error" && (
-        <button type="button" className="diagram-toggle" onClick={() => setDiagramOpen(!diagramOpen)}>
-          {diagramOpen ? openModelLabel : copy.heartDiagram}
+      {!quizActive && status !== "error" && (
+        <button type="button" className="diagram-toggle" onClick={() => {
+          if (!wantsModel) showModel();
+          else onModeChange("illustration");
+        }}>
+          {!wantsModel ? openModelLabel : isHeart ? copy.heartDiagram : illustratedLabel}
         </button>
       )}
 
@@ -337,14 +350,14 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
         </>
       )}
 
-      {status === "error" && !isHeart && !quizActive && (
+      {twoDimensional && !isHeart && !quizActive && (
         <figure className="fallback-organ">
           <OrganArt organ={organ} asset="organ" alt={organ.name} />
         </figure>
       )}
 
       {/* A visible list accompanies the 2D illustration; the 3D canvas has a text equivalent. */}
-      {!quizActive && <ul className={status === "error" && !isHeart ? "fallback-structures" : "hotspot-index"} aria-label={t.viewer.structures}>
+      {!quizActive && <ul className={twoDimensional && !isHeart ? "fallback-structures" : "hotspot-index"} aria-label={t.viewer.structures}>
         {organ.hotspots.map((hotspot) => (
           <li key={hotspot.id}><strong>{hotspot.label}</strong>: {(childrenMode ? hotspot.childDetail : undefined) ?? hotspot.detail}</li>
         ))}
@@ -393,9 +406,11 @@ export function OrganViewer({ organ, t, copy, openModelLabel, keyboardHint, auto
         </div>
       )}
 
+      {status === "loading" && !twoDimensional && (
+        <figure className="model-preview" aria-hidden="true"><OrganArt organ={organ} asset="organ" alt="" /></figure>
+      )}
       {status === "loading" && slowLoad && !twoDimensional && (
         <div className="model-loader" role="status" aria-live="polite">
-          <div className="loader-orbit"><Maximize2 size={20} /></div>
           <strong>{format(t.viewer.loading, { organ: organ.name })}</strong>
           <span>{Math.max(8, Math.round(load.progress * 100))}%</span>
         </div>

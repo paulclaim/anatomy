@@ -9,7 +9,7 @@
 - **笔记**：每个器官一页。同一标签页刷新或切换语言时会保留草稿。点击保存后，笔记长期保留在当前浏览器和站点中。
 
 - **心脏标注**：在 3D 模型上观察主动脉弓，在剖面示意图上识别主动脉、四个心腔和二尖瓣。心脏标注测验使用同一张剖面图。示意图参考 [NHLBI 心脏血流资料](https://www.nhlbi.nih.gov/health/heart/blood-flow)。
-- **2D 降级**：3D 加载失败时可重试，也可用剖面图或器官插图和结构说明继续学习及答题。
+- **2D 降级**：3D 加载失败时可重试，也可用剖面图或器官插图和结构说明继续学习及答题。触屏和节省流量的浏览器优先显示图解，点开 3D 时才下载模型。
 
 - **器官对比**：对比卡片和弹窗使用同一对器官。弹窗并排展示双方的系统、功能、大小与重量。
 - **功能动画**：九个器官各有三步功能示意，可播放、暂停、从头播放或点击任一步。过程参考 [NHLBI 心脏](https://www.nhlbi.nih.gov/health/heart/blood-flow)、[NHLBI 肺](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits)、[NIDDK 消化系统](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works)、[NIDDK 肾脏](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work)、[NEI 眼睛](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work)和 [NINDS 大脑](https://www.ninds.nih.gov/health-information/public-education/brain-basics)。

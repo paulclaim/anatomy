@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleUserRound } from "luci
 import { circulationOrder, circulationSource, getCirculationCopy } from "../i18n/circulation";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
+import { getViewerCopy } from "../i18n/viewer";
 import type { UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import { LearningPage } from "./LearningPages";
@@ -18,7 +19,7 @@ const stops = [
 ] as const;
 const choices = [3, 0, 2, 1];
 
-export function CirculationLesson({ locale, t, copy, heart, lungs, onBack, onExplore, onLesson }: {
+export function CirculationLesson({ locale, t, copy, heart, lungs, onBack, onExplore, onHeartDiagram, onLesson }: {
   locale: string;
   t: UiDictionary;
   copy: LearningCopy;
@@ -26,6 +27,7 @@ export function CirculationLesson({ locale, t, copy, heart, lungs, onBack, onExp
   lungs: Organ;
   onBack: () => void;
   onExplore: (id: OrganId) => void;
+  onHeartDiagram: () => void;
   onLesson: (id: OrganId) => void;
 }) {
   const text = getCirculationCopy(locale);
@@ -69,6 +71,9 @@ export function CirculationLesson({ locale, t, copy, heart, lungs, onBack, onExp
             {currentOrgan && (
               <>
                 <button type="button" onClick={() => onExplore(currentOrgan)}>{copy.openModel}</button>
+                {currentOrgan === "heart" && (
+                  <button type="button" onClick={onHeartDiagram}>{getViewerCopy(locale).heartDiagram}</button>
+                )}
                 <button type="button" onClick={() => onLesson(currentOrgan)}>{t.nav.lessons}</button>
               </>
             )}

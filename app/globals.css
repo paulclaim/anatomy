@@ -347,11 +347,17 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .view-caption { position: absolute; inset-inline-start: 98px; bottom: 17px; display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
 .view-caption strong { color: var(--ink); font: 500 13px var(--font-serif), serif; text-transform: none; letter-spacing: 0; }
 
-.model-loader { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 8px; background: rgba(251,246,238,.45); backdrop-filter: blur(4px); }
-.model-loader strong { font: 500 18px var(--font-serif), serif; }
-.model-loader span { color: var(--muted); font-size: 10px; }
-.loader-orbit { width: 48px; height: 48px; border: 1px dashed var(--coral); border-radius: 50%; display: grid; place-items: center; color: var(--coral); animation: orbit 2.4s linear infinite; }
-@keyframes orbit { to { transform: rotate(360deg); } }
+.model-loader {
+  position: absolute; inset: auto 12px 12px; z-index: 6; display: flex; gap: 8px;
+  flex-wrap: wrap; align-items: center; justify-content: center; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fffbf5ee; pointer-events: none;
+}
+.model-loader strong { font-weight: 600; }
+.model-loader span { color: #625852; font-size: 12px; }
+.model-preview {
+  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none;
+}
+.model-preview img { width: min(60%, 330px); height: auto; max-height: 75%; object-fit: contain; }
 
 .info-panel { padding: 21px 20px 17px; overflow: auto; scrollbar-width: none; }
 .info-kicker { display: flex; align-items: center; gap: 7px; color: #795c55; }
@@ -1047,7 +1053,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 .diagram-toggle {
   position: absolute;
-  z-index: 5;
+  z-index: 7;
+  min-height: 44px;
   inset-inline-start: 12px;
   top: 12px;
 }

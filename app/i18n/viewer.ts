@@ -19,3 +19,13 @@ export function getViewerCopy(locale: string) {
 }
 
 export type ViewerCopy = ReturnType<typeof getViewerCopy>;
+
+const illustratedLabels = {
+  en: "2D illustration", es: "Ilustración 2D", hi: "2D चित्र", zh: "2D 插图",
+  ar: "رسم ثنائي الأبعاد", pt: "Ilustração 2D", fr: "Illustration 2D", de: "2D-Abbildung",
+  ja: "2D イラスト", ru: "2D-иллюстрация", id: "Ilustrasi 2D", ko: "2D 그림",
+} as const;
+
+export function getIllustratedLabel(locale: string) {
+  return illustratedLabels[locale as keyof typeof illustratedLabels] ?? illustratedLabels.en;
+}
