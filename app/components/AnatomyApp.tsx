@@ -24,6 +24,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { CirculationLesson } from "./CirculationLesson";
 import { FunctionAnimation } from "./FunctionAnimation";
 import { FavoritesContent, ProfileContent } from "./LearnerContent";
 import { ModalDialog } from "./ModalDialog";
@@ -34,6 +35,7 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { getCirculationCopy } from "../i18n/circulation";
 import { getInteractionCopy } from "../i18n/interactions";
 import { getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
@@ -105,7 +107,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
   const location = readStudyLocation(search);
-  const { page, courseId, entryId, entryFocus, noteId, organId, reviewId } = location;
+  const { page, courseId, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
@@ -160,7 +162,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
-    navigateStudy({ ...location, page: next, courseId: null, reviewId: null, entryFocus: null, noteId: organId, ...changes });
+    navigateStudy({ ...location, page: next, courseId: null, reviewId: null, systemView: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setModal(null);
     setMobileLibrary(false);
@@ -242,7 +244,19 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         onModeChange={changeExplanation}
       />}
 
-      {page === "systems" && <SystemsPage organs={organs} t={t} copy={copy} onExplore={selectOrgan} onLesson={openLesson} />}
+      {page === "systems" && (systemView === "circulation" ? (
+        <CirculationLesson locale={locale.code} t={t} copy={copy} heart={organById.heart} lungs={organById.lungs}
+          onBack={() => openPage("systems")} onExplore={selectOrgan} onLesson={openLesson} />
+      ) : (
+        <SystemsPage organs={organs} t={t} copy={copy} onExplore={selectOrgan} onLesson={openLesson}>
+          <div className="system-feature-links">
+            <button type="button" onClick={() => openPage("systems", { systemView: "circulation" })}>
+              <Heart size={22} aria-hidden /><strong lang={locale.code === "zh" ? "zh" : "en"}>{getCirculationCopy(locale.code).title}</strong>
+              <ArrowRight className="study-arrow" size={17} aria-hidden />
+            </button>
+          </div>
+        </SystemsPage>
+      ))}
       {page === "lessons" && (courseOrgan && courseProgress ? (
         <GuidedLesson key={courseOrgan.id} organ={courseOrgan} organs={organs} t={t} copy={copy} locale={locale.code}
           progress={courseProgress} onProgress={(progress) => {

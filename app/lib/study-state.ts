@@ -18,10 +18,12 @@ export function readStudyLocation(search: string) {
   const organId = getOrgan("organ") ?? "heart";
   const focus = params.get("focus");
   const review = params.get("review");
+  const system = params.get("system");
   return {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
+    systemView: page === "systems" && system === "circulation" ? system : null,
     courseId: page === "lessons" ? getOrgan("lesson") : null,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,
@@ -50,6 +52,7 @@ export function navigateStudy(location: StudyLocation) {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
     lesson: location.courseId,
+    system: location.page === "systems" ? location.systemView : null,
     review: location.page === "explore" ? location.reviewId : null,
     entry: location.entryId === "heart" ? null : location.entryId,
     focus: location.entryFocus,

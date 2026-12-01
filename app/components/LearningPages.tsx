@@ -10,9 +10,10 @@ import type { LibraryFocus } from "../lib/study-state";
 import { groupBySystem, matchesLibrary } from "../lib/learning";
 import { OrganArt } from "./OrganArt";
 
-export function LearningPage({ title, intro, children, className = "" }: {
+export function LearningPage({ title, intro, children, headingLang, className = "" }: {
   title: string;
   intro?: string;
+  headingLang?: string;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -20,7 +21,7 @@ export function LearningPage({ title, intro, children, className = "" }: {
   return (
     <section className={`study-page ${className}`} aria-labelledby={heading}>
       <header className="study-page-header">
-        <h1 id={heading}>{title}</h1>
+        <h1 id={heading} lang={headingLang}>{title}</h1>
         {intro && <p>{intro}</p>}
       </header>
       {children}
@@ -30,12 +31,14 @@ export function LearningPage({ title, intro, children, className = "" }: {
 
 type BaseProps = { organs: Organ[]; t: UiDictionary; copy: LearningCopy };
 
-export function SystemsPage({ organs, t, copy, onExplore, onLesson }: BaseProps & {
+export function SystemsPage({ organs, t, copy, onExplore, onLesson, children }: BaseProps & {
   onExplore: (id: OrganId) => void;
   onLesson: (id: OrganId) => void;
+  children: React.ReactNode;
 }) {
   return (
     <LearningPage title={t.nav.systems} intro={copy.systemsIntro}>
+      {children}
       <div className="system-groups">
         {[...groupBySystem(organs)].map(([name, members]) => (
           <section className="system-group" key={name}>
