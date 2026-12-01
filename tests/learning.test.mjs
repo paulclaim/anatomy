@@ -214,3 +214,32 @@ test("pathway progress restores valid steps and partial answers, and rejects cor
     assert.equal(parsePathwayProgress(id, "broken"), null);
   }
 });
+
+test("body map question numbers do not reveal the right marker, and retry only includes missed organs", async () => {
+  const { advanceBodyMapQuiz, bodyMapPoints, pickBodyMapMarker, startBodyMapQuiz } =
+    await import("../app/lib/body-map-quiz.ts");
+  const start = startBodyMapQuiz();
+  assert.equal(new Set(start.questions).size, Object.keys(bodyMapPoints).length);
+  assert.equal(new Set(Object.values(bodyMapPoints).map(({ number }) => number)).size, start.questions.length);
+  assert.ok(start.questions.every((id, index) => bodyMapPoints[id].number !== index + 1));
+
+  let quiz = start;
+  const misses = ["heart", "kidneys"];
+  for (const target of start.questions) {
+    if (misses.includes(target)) {
+      quiz = pickBodyMapMarker(quiz, "brain");
+      assert.equal(advanceBodyMapQuiz(quiz), quiz);
+      quiz = pickBodyMapMarker(quiz, "lungs");
+    }
+    quiz = pickBodyMapMarker(quiz, target);
+    assert.equal(pickBodyMapMarker(quiz, "liver"), quiz);
+    quiz = advanceBodyMapQuiz(quiz);
+  }
+  assert.equal(quiz.index, quiz.questions.length);
+  assert.deepEqual(quiz.missed, misses);
+  assert.equal(pickBodyMapMarker(quiz, "heart"), quiz);
+  assert.equal(advanceBodyMapQuiz(quiz), quiz);
+  const retry = startBodyMapQuiz(quiz.missed);
+  assert.deepEqual(retry, { questions: misses, index: 0, picked: null, missed: [] });
+  assert.equal(bodyMapPoints[retry.questions[1]].side, "back");
+});

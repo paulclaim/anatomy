@@ -13,7 +13,24 @@ const labels = {
   ko: ["인체 지도", "앞면", "뒷면", "장기 찾기", "{organ}의 위치를 골라 보세요. 몸을 뒤집어 볼 수 있어요.", "표시 {number}", "다른 위치를 골라 보세요."],
 } as const;
 
+const results = {
+  en: ["Correct on the first try: {score} of {total}", "Organs to practice", "Retry missed organs", "Retry all questions"],
+  zh: ["首次答对 {score} / {total} 题", "需要再练的器官", "只练错题", "重做全部"],
+  es: ["Aciertos al primer intento: {score} de {total}", "Órganos para repasar", "Repetir solo los fallos", "Repetir todas las preguntas"],
+  hi: ["पहली कोशिश में सही: {total} में से {score}", "अभ्यास के लिए अंग", "सिर्फ गलत सवाल फिर करें", "सभी सवाल फिर करें"],
+  ar: ["إجابات صحيحة من المحاولة الأولى: {score} من {total}", "أعضاء تحتاج إلى تدريب", "أعد الأسئلة الخاطئة فقط", "أعد جميع الأسئلة"],
+  pt: ["Acertos na primeira tentativa: {score} de {total}", "Órgãos para praticar", "Refazer só os erros", "Refazer todas as perguntas"],
+  fr: ["Bonnes réponses du premier coup : {score} sur {total}", "Organes à revoir", "Refaire les questions ratées", "Refaire toutes les questions"],
+  de: ["Beim ersten Versuch richtig: {score} von {total}", "Diese Organe noch üben", "Nur Fehler wiederholen", "Alle Fragen wiederholen"],
+  ja: ["一回目で正解：{total}問中{score}問", "もう一度練習する臓器", "まちがえた問題だけ練習", "すべての問題をやり直す"],
+  ru: ["Верно с первой попытки: {score} из {total}", "Органы для повторения", "Повторить только ошибки", "Повторить все вопросы"],
+  id: ["Benar pada percobaan pertama: {score} dari {total}", "Organ untuk dilatih", "Ulangi soal yang salah saja", "Ulangi semua soal"],
+  ko: ["첫 시도에 {total}문제 중 {score}문제 정답", "다시 연습할 장기", "틀린 문제만 다시 풀기", "모든 문제 다시 풀기"],
+} satisfies Record<keyof typeof labels, [firstTryScore: string, missed: string, retryMissed: string, retryAll: string]>;
+
 export function getBodyMapCopy(locale: string) {
-  const [title, front, back, quiz, prompt, marker, tryAgain] = labels[locale as keyof typeof labels] ?? labels.en;
-  return { title, front, back, quiz, prompt, marker, tryAgain };
+  const code = locale as keyof typeof labels;
+  const [title, front, back, quiz, prompt, marker, tryAgain] = labels[code] ?? labels.en;
+  const [firstTryScore, missed, retryMissed, retryAll] = results[code] ?? results.en;
+  return { title, front, back, quiz, prompt, marker, tryAgain, firstTryScore, missed, retryMissed, retryAll };
 }

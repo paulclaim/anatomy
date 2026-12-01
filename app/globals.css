@@ -1425,7 +1425,12 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .body-map-index button[aria-pressed="true"] { background: #efe4e7; }
 .body-map-index button span { width: 22px; height: 22px; }
 .body-map-quiz .course-feedback:empty { display: none; }
+.body-map-missed-heading { font-size: 0.95rem; margin-block: 16px 4px; }
+.body-map-missed { margin-block: 4px 14px; padding-inline-start: 1.25em; }
+@media (min-width: 681px) {
+  .body-map-quiz { grid-area: 1 / 2; }
+  .body-map-quiz + .body-map-board { grid-area: 1 / 1; }
+}
 @media (max-width: 680px) {
   .body-map-layout { grid-template-columns: 1fr; }
-  .body-map-quiz { grid-row: 1; }
 }
