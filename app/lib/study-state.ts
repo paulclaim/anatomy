@@ -8,6 +8,9 @@ function isOrganId(value: unknown): value is OrganId {
   return organIds.some((id) => id === value);
 }
 
+const systemViews = ["circulation", "digestion", "senses", "map"] as const;
+export type SystemView = (typeof systemViews)[number];
+
 export function readStudyLocation(search: string) {
   const params = new URLSearchParams(search);
   const page = pages.find((item) => item === params.get("view")) ?? "explore";
@@ -23,7 +26,7 @@ export function readStudyLocation(search: string) {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
-    systemView: page === "systems" && (system === "circulation" || system === "map") ? system : null,
+    systemView: page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null,
     courseId: page === "lessons" ? getOrgan("lesson") : null,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,

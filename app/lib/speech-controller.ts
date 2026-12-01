@@ -140,8 +140,9 @@ export class SpeechController {
       if (space > 60) length = space + 1;
     }
     const text = remaining.slice(0, length);
+    const activeLanguage = current.lang ?? this.language;
     const normalize = (language: string) => language.replace(/_/g, "-").toLowerCase();
-    const language = normalize(this.language);
+    const language = normalize(activeLanguage);
     const matches = this.voices.filter((voice) => normalize(voice.lang).split("-")[0] === language.split("-")[0]);
     const voice = matches.find((voice) => normalize(voice.lang) === language && voice.localService)
       ?? matches.find((voice) => normalize(voice.lang) === language)
@@ -152,7 +153,7 @@ export class SpeechController {
     }
     const utterance = this.factory(text);
     this.utterance = utterance;
-    utterance.lang = this.language;
+    utterance.lang = activeLanguage;
     if (voice) utterance.voice = voice;
     utterance.rate = this.state.rate;
     const revision = this.revision;

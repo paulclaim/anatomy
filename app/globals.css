@@ -1334,6 +1334,13 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .circulation-route li:nth-child(2) { grid-area: right; }
 .circulation-route li:nth-child(3) { grid-area: lungs; }
 .circulation-route li:nth-child(4) { grid-area: left; }
+.circulation-route.pathway-flow {
+  grid-template-areas: "first second" "fourth third";
+}
+.circulation-route.pathway-flow li:nth-child(1) { grid-area: first; }
+.circulation-route.pathway-flow li:nth-child(2) { grid-area: second; }
+.circulation-route.pathway-flow li:nth-child(3) { grid-area: third; }
+.circulation-route.pathway-flow li:nth-child(4) { grid-area: fourth; }
 .circulation-route button {
   width: 100%; height: 100%; min-height: 104px; display: grid; justify-items: center; align-content: center; gap: 5px;
   padding: 8px 4px; background: #f8f3ed; border: 1px solid var(--line); border-radius: 12px; font-weight: 600;
@@ -1345,12 +1352,19 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .circulation-route li:nth-child(2) .circulation-arrow { left: calc(100% + 15px); top: 50%; }
 .circulation-route li:nth-child(3) .circulation-arrow { left: 50%; top: calc(100% + 15px); }
 .circulation-route li:nth-child(4) .circulation-arrow { left: -15px; top: 50%; }
-.circulation-diagram [data-oxygen="low"] { --oxygen-color: #525e9e; }
-.circulation-diagram [data-oxygen="high"] { --oxygen-color: #a7474c; }
-.circulation-arrow { color: var(--oxygen-color); }
+.circulation-route.pathway-flow li:nth-child(1) .circulation-arrow { left: calc(100% + 15px); top: 50%; }
+.circulation-route.pathway-flow li:nth-child(2) .circulation-arrow { left: 50%; top: calc(100% + 15px); }
+.circulation-route.pathway-flow li:nth-child(3) .circulation-arrow { left: -15px; top: 50%; }
+.circulation-diagram [data-phase="low"] { --phase-color: #525e9e; }
+.circulation-diagram [data-phase="high"] { --phase-color: #a7474c; }
+.circulation-diagram [data-phase="digest"] { --phase-color: #9a6332; }
+.circulation-diagram [data-phase="supply"] { --phase-color: #35694e; }
+.circulation-diagram [data-phase="sensory"] { --phase-color: #446489; }
+.circulation-diagram [data-phase="motor"] { --phase-color: #9c4c50; }
+.circulation-arrow { color: var(--phase-color); }
 .circulation-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-block-start: 14px; }
 .circulation-legend span::before {
-  content: ""; display: inline-block; width: 13px; height: 3px; background: var(--oxygen-color);
+  content: ""; display: inline-block; width: 13px; height: 3px; background: var(--phase-color);
   margin-inline-end: 5px; vertical-align: middle;
 }
 .circulation-description { display: flex; flex-direction: column; justify-content: space-between; }

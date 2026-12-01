@@ -137,6 +137,55 @@ test("review and system routes reopen only known structures and activities", () 
   assert.equal(readStudyLocation("?organ=lungs&review=left-atrium").reviewId, null);
   assert.equal(readStudyLocation("?view=lessons&review=left-atrium").reviewId, null);
   assert.equal(readStudyLocation("?view=systems&system=circulation").systemView, "circulation");
+  assert.equal(readStudyLocation("?view=systems&system=digestion").systemView, "digestion");
+  assert.equal(readStudyLocation("?view=systems&system=senses").systemView, "senses");
   assert.equal(readStudyLocation("?view=systems&system=map").systemView, "map");
   assert.equal(readStudyLocation("?view=systems&system=unsupported").systemView, null);
+});
+
+test("all system pathway lessons have valid organ links, orderings, and matching narration languages", async () => {
+  const { organIds } = await import("../app/lib/anatomy-data.ts");
+  const {
+    getPathway,
+    isPathwayId,
+    pathwayFeedbackNarration,
+    pathwayIds,
+    pathwayQuizNarration,
+    pathwayStopNarration,
+  } = await import("../app/i18n/pathways.ts");
+
+  assert.equal(isPathwayId("digestion"), true);
+  assert.equal(isPathwayId("unknown"), false);
+
+  for (const id of pathwayIds) {
+    for (const locale of ["zh", "en", "ja"]) {
+      const pathway = getPathway(id, locale);
+      const expectedLang = locale === "zh" ? "zh-CN" : "en-US";
+      assert.equal(pathway.speechLang, expectedLang, `${id}:${locale}`);
+      assert.equal(pathway.stops.length, 4, `${id}:${locale}`);
+      assert.ok(pathway.title.trim() && pathway.intro.trim() && pathway.routeLabel.trim(), `${id}:${locale}`);
+      assert.ok(pathway.quiz.trim() && pathway.prompt.trim() && pathway.tryAgain.trim() && pathway.source.trim(), `${id}:${locale}`);
+      assert.deepEqual([...pathway.choices].sort((a, b) => a - b), [0, 1, 2, 3], `${id}:${locale}`);
+      assert.deepEqual([...pathway.order].sort((a, b) => a - b), [0, 1, 2, 3], `${id}:${locale}`);
+
+      const legendPhases = new Set(pathway.legend.map((item) => item.phase));
+      for (const [index, stop] of pathway.stops.entries()) {
+        assert.ok(stop.name.trim() && stop.detail.trim(), `${id}:${locale}:${index}`);
+        assert.ok(legendPhases.has(stop.phase), `${id}:${locale}:${index}`);
+        if (stop.organ !== null) assert.ok(organIds.includes(stop.organ), `${id}:${stop.organ}`);
+        const stopAudio = pathwayStopNarration(id, locale, index);
+        assert.equal(stopAudio.lang, expectedLang);
+        assert.ok(stopAudio.text.includes(stop.name) && stopAudio.text.includes(stop.detail));
+      }
+
+      const quizAudio = pathwayQuizNarration(id, locale);
+      const correctAudio = pathwayFeedbackNarration(id, locale, true);
+      const wrongAudio = pathwayFeedbackNarration(id, locale, false);
+      assert.equal(quizAudio.lang, expectedLang);
+      assert.equal(correctAudio.lang, expectedLang);
+      assert.equal(wrongAudio.lang, expectedLang);
+      assert.ok(quizAudio.text.includes(pathway.prompt));
+      for (const stop of pathway.stops) assert.ok(wrongAudio.text.includes(stop.name));
+    }
+  }
 });

@@ -10,6 +10,7 @@ import {
   ChevronDown,
   CircleHelp,
   Compass,
+  Eye,
   FileText,
   Globe,
   Heart,
@@ -22,11 +23,11 @@ import {
   Sparkles,
   Stethoscope,
   UserRound,
+  Utensils,
   MapPin,
   X,
 } from "lucide-react";
 import { BodyMap } from "./BodyMap";
-import { CirculationLesson } from "./CirculationLesson";
 import { FunctionAnimation } from "./FunctionAnimation";
 import { FavoritesContent, ProfileContent } from "./LearnerContent";
 import { ModalDialog } from "./ModalDialog";
@@ -37,8 +38,15 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { SystemPathwayLesson } from "./SystemPathwayLesson";
 import { getBodyMapCopy } from "../i18n/body-map";
-import { getCirculationCopy } from "../i18n/circulation";
+import {
+  getPathway,
+  isPathwayId,
+  pathwayIds,
+  pathwayStopNarration,
+  type PathwayId,
+} from "../i18n/pathways";
 import { getInteractionCopy } from "../i18n/interactions";
 import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
@@ -64,6 +72,12 @@ const navigation = [
   ["explore", Compass], ["systems", BrainCircuit], ["lessons", BookOpen],
   ["library", LibraryBig], ["notes", NotebookPen],
 ] as const;
+
+const pathwayIcons = {
+  circulation: Heart,
+  digestion: Utensils,
+  senses: Eye,
+} as const;
 
 /**
  * Switches language by swapping the leading path segment, so the current
@@ -129,11 +143,15 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const favoriteOrgans = organs.filter(({ id }) => learner.favorites.includes(id));
   const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
   const courseOrgan = courseId ? organById[courseId] : null;
+  const activePathway = page === "systems" && isPathwayId(systemView) ? systemView : null;
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
   const courseProgress = courseId ? progressByOrgan[courseId] ?? loadLessonProgress(courseId) : null;
   const narration = courseOrgan && courseProgress
-    ? lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress) : organNarration;
+    ? lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress)
+    : activePathway
+      ? pathwayStopNarration(activePathway, locale.code, 0)
+      : organNarration;
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -177,6 +195,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const openLesson = (id: OrganId) => {
     openPage("lessons", { courseId: id });
     player.autoRead(lessonNarration(organById[id], organs, t, copy, locale.code, progressByOrgan[id] ?? loadLessonProgress(id)));
+  };
+
+  const openPathway = (id: PathwayId) => {
+    openPage("systems", { systemView: id });
+    player.autoRead(pathwayStopNarration(id, locale.code, 0));
   };
 
   const openReview = (item: ReviewItem) => openPage("explore", { organId: item.organId, reviewId: item.structureId });
@@ -244,30 +267,49 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <button className="mobile-library-trigger" onClick={() => { if (page !== "explore") openPage("explore"); setMobileLibrary(true); }} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
-      {(page === "explore" || (page === "lessons" && courseOrgan)) && <NarrationControls
+      {(page === "explore" || (page === "lessons" && courseOrgan) || Boolean(activePathway)) && <NarrationControls
         player={player}
         state={speech}
         fallback={narration}
         t={t.narration}
         hasChildren={page === "explore" && Boolean(organ.childDescription)}
-        showCurrentTitle={page === "lessons"}
+        showCurrentTitle={page === "lessons" || Boolean(activePathway)}
         onModeChange={changeExplanation}
       />}
 
-      {page === "systems" && (systemView === "circulation" ? (
-        <CirculationLesson locale={locale.code} t={t} copy={copy} heart={organById.heart} lungs={organById.lungs}
-          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson}
-          onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }} />
+      {page === "systems" && (activePathway ? (
+        <SystemPathwayLesson
+          key={activePathway}
+          pathwayId={activePathway}
+          locale={locale.code}
+          t={t}
+          copy={copy}
+          organs={organById}
+          canRead={speech.supported === true}
+          onAutoRead={player.autoRead}
+          onRead={player.read}
+          onBack={() => openPage("systems")}
+          onExplore={openModel}
+          onLesson={openLesson}
+          onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }}
+        />
       ) : systemView === "map" ? (
         <BodyMap organs={organById} locale={locale.code} t={t} copy={copy}
           onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} />
       ) : (
         <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
           <div className="system-feature-links">
-            <button type="button" onClick={() => openPage("systems", { systemView: "circulation" })}>
-              <Heart size={22} aria-hidden /><strong lang={locale.code === "zh" ? "zh" : "en"}>{getCirculationCopy(locale.code).title}</strong>
-              <ArrowRight className="study-arrow" size={17} aria-hidden />
-            </button>
+            {pathwayIds.map((id) => {
+              const Icon = pathwayIcons[id];
+              const pathway = getPathway(id, locale.code);
+              return (
+                <button key={id} type="button" onClick={() => openPathway(id)}>
+                  <Icon size={22} aria-hidden />
+                  <strong lang={pathway.contentLang}>{pathway.title}</strong>
+                  <ArrowRight className="study-arrow" size={17} aria-hidden />
+                </button>
+              );
+            })}
             <button type="button" onClick={() => openPage("systems", { systemView: "map" })}>
               <MapPin size={22} aria-hidden /><strong>{getBodyMapCopy(locale.code).title}</strong>
               <ArrowRight className="study-arrow" size={17} aria-hidden />

@@ -5,6 +5,7 @@ export type Narration = {
   kind: "organ" | "structure" | "lesson" | "quiz" | "feedback" | "summary";
   title: string;
   text: string;
+  lang?: string;
 };
 
 export function describeOrgan(organ: Organ, childrenMode: boolean): Narration {

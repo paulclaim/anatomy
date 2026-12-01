@@ -211,3 +211,26 @@ test("all 12 languages have listening controls and safely fall back to standard 
     }
   }
 });
+
+test("per-narration lang overrides controller locale when matching local voices", () => {
+  const utterances = [];
+  const engine = {
+    paused: false,
+    getVoices: () => [
+      { lang: "ja-JP", localService: true, name: "Japanese" },
+      { lang: "en-US", localService: true, name: "English" },
+    ],
+    addEventListener() {},
+    removeEventListener() {},
+    speak(utterance) { utterances.push(utterance); },
+    cancel() {},
+    pause() {},
+    resume() {},
+  };
+  const player = new SpeechController("ja-JP");
+  player.connect(engine, (text) => ({ text }));
+  player.read({ id: "pathway:digestion:stop:0", kind: "lesson", title: "Pancreas", text: "Pancreas sends enzymes.", lang: "en-US" });
+  assert.equal(utterances.length, 1);
+  assert.equal(utterances[0].lang, "en-US");
+  assert.equal(utterances[0].voice.name, "English");
+});
