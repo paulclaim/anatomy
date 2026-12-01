@@ -28,9 +28,25 @@ const results = {
   ko: ["첫 시도에 {total}문제 중 {score}문제 정답", "다시 연습할 장기", "틀린 문제만 다시 풀기", "모든 문제 다시 풀기"],
 } satisfies Record<keyof typeof labels, [firstTryScore: string, missed: string, retryMissed: string, retryAll: string]>;
 
+const progress = {
+  en: ["Resume practice", "Pause practice", "Last result"],
+  zh: ["继续练习", "暂停练习", "上次成绩"],
+  es: ["Continuar práctica", "Pausar práctica", "Último resultado"],
+  hi: ["अभ्यास जारी रखें", "अभ्यास रोकें", "पिछला परिणाम"],
+  ar: ["متابعة التدريب", "إيقاف التدريب مؤقتًا", "النتيجة الأخيرة"],
+  pt: ["Continuar prática", "Pausar prática", "Último resultado"],
+  fr: ["Reprendre l’exercice", "Mettre en pause", "Dernier résultat"],
+  de: ["Übung fortsetzen", "Übung pausieren", "Letztes Ergebnis"],
+  ja: ["練習を再開", "練習を一時中断", "前回の結果"],
+  ru: ["Продолжить упражнение", "Приостановить упражнение", "Последний результат"],
+  id: ["Lanjutkan latihan", "Jeda latihan", "Hasil terakhir"],
+  ko: ["연습 이어 하기", "연습 일시 중지", "지난 결과"],
+} satisfies Record<keyof typeof labels, [resume: string, pause: string, lastResult: string]>;
+
 export function getBodyMapCopy(locale: string) {
   const code = locale as keyof typeof labels;
   const [title, front, back, quiz, prompt, marker, tryAgain] = labels[code] ?? labels.en;
   const [firstTryScore, missed, retryMissed, retryAll] = results[code] ?? results.en;
-  return { title, front, back, quiz, prompt, marker, tryAgain, firstTryScore, missed, retryMissed, retryAll };
+  const [resume, pause, lastResult] = progress[code] ?? progress.en;
+  return { title, front, back, quiz, prompt, marker, tryAgain, firstTryScore, missed, retryMissed, retryAll, resume, pause, lastResult };
 }

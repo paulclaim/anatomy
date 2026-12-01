@@ -243,3 +243,38 @@ test("body map question numbers do not reveal the right marker, and retry only i
   assert.deepEqual(retry, { questions: misses, index: 0, picked: null, missed: [] });
   assert.equal(bodyMapPoints[retry.questions[1]].side, "back");
 });
+
+test("body map progress and the most recent result survive independently", async () => {
+  const { advanceBodyMapQuiz, pickBodyMapMarker } = await import("../app/lib/body-map-quiz.ts");
+  const { openBodyMapQuiz, parseBodyMapPractice, updateBodyMapQuiz } = await import("../app/lib/body-map-progress.ts");
+  const restore = (value) => parseBodyMapPractice(JSON.stringify(value));
+  const answer = (state, id) => updateBodyMapQuiz(state, (quiz) => pickBodyMapMarker(quiz, id));
+
+  let practice = openBodyMapQuiz(parseBodyMapPractice(null), ["heart", "kidneys"]);
+  practice = answer(answer(practice, "brain"), "heart");
+  assert.deepEqual(restore(practice), practice);
+  assert.deepEqual(practice.active.quiz.missed, ["heart"]);
+  assert.equal(practice.active.quiz.picked, "heart");
+
+  practice = updateBodyMapQuiz(practice, advanceBodyMapQuiz);
+  practice = { ...practice, active: { ...practice.active, side: "back" } };
+  assert.deepEqual(restore(practice), practice);
+  practice = updateBodyMapQuiz(answer(practice, "kidneys"), advanceBodyMapQuiz);
+  assert.deepEqual(restore(practice), practice);
+  assert.equal(practice.view, "result");
+  assert.equal(practice.active, null);
+  assert.equal(practice.result.quiz.questions.length - practice.result.quiz.missed.length, 1);
+
+  const retry = openBodyMapQuiz(practice, practice.result.quiz.missed);
+  assert.deepEqual(retry.active.quiz.questions, ["heart"]);
+  assert.deepEqual(retry.result, practice.result);
+  const paused = restore({ ...retry, view: "browse" });
+  assert.deepEqual(openBodyMapQuiz(paused), retry);
+  assert.deepEqual(openBodyMapQuiz({ ...paused, view: "result" }), retry);
+  assert.deepEqual(restore({ ...retry, active: { ...retry.active, side: "unknown" } }),
+    { view: "browse", active: null, result: practice.result });
+  assert.deepEqual(restore({ ...retry, result: retry.active }), { ...retry, result: null });
+
+  const invalidQuiz = { ...retry.active.quiz, missed: ["heart"] };
+  assert.equal(restore({ ...retry, active: { ...retry.active, quiz: invalidQuiz } }).active, null);
+});
