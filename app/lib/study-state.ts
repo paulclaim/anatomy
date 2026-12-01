@@ -1,5 +1,6 @@
 import { organIds, structureById, type OrganId } from "./anatomy-data";
 import { pathwayIds } from "../i18n/pathways";
+import { lungAtlasLayers } from "./lung-atlas";
 
 const pages = ["explore", "systems", "lessons", "library", "notes"] as const;
 export type StudyPage = typeof pages[number];
@@ -9,7 +10,7 @@ function isOrganId(value: unknown): value is OrganId {
   return organIds.some((id) => id === value);
 }
 
-const systemViews = [...pathwayIds, "map"] as const;
+const systemViews = [...pathwayIds, "map", "lung-atlas"] as const;
 export type SystemView = (typeof systemViews)[number];
 
 export function readStudyLocation(search: string) {
@@ -23,12 +24,15 @@ export function readStudyLocation(search: string) {
   const focus = params.get("focus");
   const review = params.get("review");
   const system = params.get("system");
+  const systemView = page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null;
+  const layer = params.get("layer");
   const courseId = page === "lessons" ? getOrgan("lesson") : null;
   return {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
-    systemView: page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null,
+    systemView,
+    lungLayer: systemView === "lung-atlas" ? (lungAtlasLayers.find((item) => item === layer) ?? "lungs") : null,
     courseId,
     experiment: courseId === "eyeball" && params.get("experiment") === "pupil" ? "pupil" as const : null,
     entryId: getOrgan("entry") ?? "heart",
@@ -60,6 +64,7 @@ export function navigateStudy(location: StudyLocation) {
     lesson: location.courseId,
     experiment: location.page === "lessons" && location.courseId === "eyeball" ? location.experiment : null,
     system: location.page === "systems" ? location.systemView : null,
+    layer: location.page === "systems" && location.systemView === "lung-atlas" ? location.lungLayer : null,
     review: location.page === "explore" ? location.reviewId : null,
     entry: location.entryId === "heart" ? null : location.entryId,
     focus: location.entryFocus,

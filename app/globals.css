@@ -1508,3 +1508,56 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 @media (max-width: 680px) {
   .body-map-layout { grid-template-columns: 1fr; }
 }
+
+.lung-atlas { max-width: 1050px; }
+.lung-atlas-navigation {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 10px 18px; margin-bottom: 18px;
+}
+.lung-atlas-levels {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px; list-style: none; margin: 0; padding: 0;
+}
+.lung-atlas-levels li { display: flex; align-items: center; gap: 3px; color: #6a4b61; }
+.lung-atlas-levels button {
+  min-height: 44px; padding: 6px 12px; border-radius: 8px; font-weight: 650; cursor: pointer;
+}
+.lung-atlas-levels button:hover { background: #f2e7e8; }
+.lung-atlas-levels button[aria-current] { background: #5b3d54; color: #fffaf3; }
+.lung-atlas-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: clamp(12px, 3.5vw, 34px); }
+.lung-atlas-figure {
+  min-width: 0; margin: 0; padding: clamp(10px, 2.5vw, 21px);
+  border: 1px solid var(--line); border-radius: 16px; background: #fffaf3;
+}
+.lung-atlas-figure figcaption { margin-bottom: 10px; }
+.lung-atlas-figure figcaption p { margin-top: 4px; color: var(--study-ink-muted); }
+.lung-atlas-plate {
+  position: relative; isolation: isolate; width: min(100%, 454px); margin-inline: auto;
+  aspect-ratio: 1; border-radius: 10px; background: #fbf3e6;
+}
+.lung-atlas-plate img { border-radius: inherit; }
+.lung-atlas-marker { cursor: pointer; }
+.lung-atlas-marker[aria-pressed="true"] { z-index: 1; }
+.lung-atlas-marker[aria-pressed="true"] span { box-shadow: 0 0 0 4px #fffaf4c4; }
+.lung-atlas-inspector { min-width: 0; display: grid; gap: 12px; }
+.lung-atlas-note {
+  min-height: 125px; padding: 14px 16px; border-inline-start: 4px solid #8d637e;
+  border-radius: 8px; background: #f3e8e8;
+}
+.lung-atlas-note h3 { margin-block-end: 5px; font-size: 21px; color: #503348; }
+.lung-atlas-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.lung-atlas-index button {
+  display: flex; align-items: center; gap: 7px; width: 100%; min-height: 44px; padding: 6px 9px;
+  text-align: start; border: 1px solid var(--line); border-radius: 8px; background: #fffaf3; cursor: pointer;
+}
+.lung-atlas-index button[aria-pressed="true"], .lung-atlas-index button:hover { border-color: #8d637e; background: #f3e8e8; }
+.lung-atlas-index button span {
+  flex: none; display: grid; place-items: center; width: 21px; height: 21px;
+  border-radius: 50%; background: #ede1e4; color: #503348; font-size: 12px; font-weight: 700;
+}
+.lung-atlas-index button[aria-pressed="true"] span { background: #5b3d54; color: white; }
+.lung-atlas-sources { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 15px; color: var(--study-ink-muted); font-size: 13px; }
+.lung-atlas-sources a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 700px) {
+  .lung-atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .lung-atlas-note { min-height: 0; }
+}

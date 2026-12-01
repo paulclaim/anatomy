@@ -108,6 +108,38 @@ test("the pupil experiment deep link belongs to the eye lesson only", () => {
   }
 });
 
+test("lung atlas links open the requested layer and ignore unrelated layer parameters", async () => {
+  const { lungAtlasLayers } = await import("../app/lib/lung-atlas.ts");
+  for (const layer of lungAtlasLayers) {
+    const location = readStudyLocation(`?view=systems&system=lung-atlas&layer=${layer}`);
+    assert.equal(location.systemView, "lung-atlas");
+    assert.equal(location.lungLayer, layer);
+  }
+  assert.equal(readStudyLocation("?view=systems&system=lung-atlas").lungLayer, "lungs");
+  assert.equal(readStudyLocation("?view=systems&system=lung-atlas&layer=unknown").lungLayer, "lungs");
+  assert.equal(readStudyLocation("?view=systems&system=map&layer=alveoli").lungLayer, null);
+  assert.equal(readStudyLocation("?view=lessons&system=lung-atlas&layer=alveoli").lungLayer, null);
+});
+
+test("every lung atlas marker has a position, a local image, and an explanation in both languages", async () => {
+  const { access } = await import("node:fs/promises");
+  const { lungAtlasDiagrams, lungAtlasLayers } = await import("../app/lib/lung-atlas.ts");
+  const { getLungAtlasCopy } = await import("../app/i18n/lung-atlas.ts");
+  for (const layer of lungAtlasLayers) {
+    const { image, markers } = lungAtlasDiagrams[layer];
+    await access(new URL(`../public/anatomy/lungs/${image}`, import.meta.url));
+    assert.ok(markers.length >= 3);
+    assert.equal(new Set(markers.map(({ id }) => id)).size, markers.length);
+    for (const { id, point } of markers) {
+      assert.ok(point.every((value) => value > 0 && value < 100));
+      for (const locale of ["zh", "en"]) {
+        assert.ok(getLungAtlasCopy(locale).notes[id].every((text) => text.trim().length > 0));
+      }
+    }
+  }
+  assert.equal(getLungAtlasCopy("ja").lang, "en");
+});
+
 test("each specimen has a different, valid comparison and a localized function sequence", async () => {
   const { comparisonReference, organIds } = await import("../app/lib/anatomy-data.ts");
   const { getFunctionFlow } = await import("../app/i18n/function-flow.ts");

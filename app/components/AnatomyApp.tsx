@@ -41,6 +41,7 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { LungAtlas } from "./LungAtlas";
 import { PupilExperiment } from "./PupilExperiment";
 import { SystemPathwayLesson } from "./SystemPathwayLesson";
 import { getBodyMapCopy } from "../i18n/body-map";
@@ -56,6 +57,7 @@ import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { getPupilExperiment, pupilQuestionNarration } from "../i18n/pupil-experiment";
 import { lessonNarration } from "../lib/learning";
+import type { LungAtlasLayer } from "../lib/lung-atlas";
 import {
   initialPathwayProgress, loadPathwayProgress, savePathwayProgress, type PathwayProgress,
 } from "../lib/pathway-progress";
@@ -136,7 +138,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
   const location = readStudyLocation(search);
-  const { page, courseId, experiment, entryId, entryFocus, noteId, organId, reviewId, systemView } = location;
+  const { page, courseId, experiment, entryId, entryFocus, noteId, organId, reviewId, systemView, lungLayer } = location;
+  const [mapOrgan, setMapOrgan] = useState<OrganId>("heart");
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [progressByPathway, setProgressByPathway] = useState<Partial<Record<PathwayId, PathwayProgress>>>({});
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
@@ -199,7 +202,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
-    navigateStudy({ ...location, page: next, courseId: null, experiment: null, reviewId: null, systemView: null, entryFocus: null, noteId: organId, ...changes });
+    navigateStudy({ ...location, page: next, courseId: null, experiment: null, reviewId: null,
+      systemView: null, lungLayer: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setModal(null);
     setMobileLibrary(false);
@@ -219,6 +223,15 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const openPathway = (id: PathwayId) => {
     openPage("systems", { systemView: id });
     player.autoRead(pathwayStopNarration(id, locale.code, getPathwayProgress(id)?.step ?? initialPathwayProgress.step));
+  };
+
+  const openLungLayer = (level: LungAtlasLayer) => {
+    openPage("systems", { systemView: "lung-atlas", lungLayer: level });
+  };
+
+  const returnToLungOnMap = () => {
+    setMapOrgan("lungs");
+    openPage("systems", { systemView: "map" });
   };
 
   const openReview = (item: ReviewItem) => openPage("explore", { organId: item.organId, reviewId: item.structureId });
@@ -318,9 +331,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onLesson={openLesson}
           onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }}
         />
+      ) : lungLayer ? (
+        <LungAtlas key={lungLayer} layer={lungLayer} locale={locale.code} onLayer={openLungLayer} onBack={returnToLungOnMap} />
       ) : systemView === "map" ? (
-        <BodyMap organs={organById} locale={locale.code} t={t} copy={copy}
-          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} />
+        <BodyMap organs={organById} locale={locale.code} t={t} copy={copy} selected={mapOrgan} onSelect={setMapOrgan}
+          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} onOpenLungAtlas={() => openLungLayer("lungs")} />
       ) : (
         <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
           <section className="system-pathways" aria-labelledby="system-pathways-title">

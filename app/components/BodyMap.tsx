@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleHelp, LocateFixed } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowLeft, CircleHelp, LocateFixed, ZoomIn } from "lucide-react";
 import { getBodyMapCopy } from "../i18n/body-map";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
+import { getLungAtlasCopy } from "../i18n/lung-atlas";
 import { format, type UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import { advanceBodyMapQuiz, bodyMapPoints, pickBodyMapMarker } from "../lib/body-map-quiz";
@@ -16,17 +17,20 @@ import { OrganArt } from "./OrganArt";
 const mapWidth = 260;
 const mapHeight = 500;
 
-export function BodyMap({ organs, locale, t, copy, onBack, onExplore, onLesson }: {
+export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, onExplore, onLesson, onOpenLungAtlas }: {
   organs: Record<OrganId, Organ>;
   locale: string;
   t: UiDictionary;
   copy: LearningCopy;
+  selected: OrganId;
+  onSelect: (id: OrganId) => void;
   onBack: () => void;
   onExplore: (id: OrganId) => void;
   onLesson: (id: OrganId) => void;
+  onOpenLungAtlas: () => void;
 }) {
   const text = getBodyMapCopy(locale);
-  const [selected, setSelected] = useState<OrganId>("heart");
+  const atlas = getLungAtlasCopy(locale);
   const practice = useBodyMapPractice();
   const { view, active, result } = practice;
   const attempt = view === "browse" ? null : practice[view];
@@ -50,7 +54,7 @@ export function BodyMap({ organs, locale, t, copy, onBack, onExplore, onLesson }
 
   function chooseSide(next: BodyMapSide) {
     if (view === "browse") {
-      if (side !== next) setSelected(next === "front" ? "heart" : "kidneys");
+      if (side !== next) onSelect(next === "front" ? "heart" : "kidneys");
       return;
     }
     saveBodyMapPractice((current) => {
@@ -154,7 +158,7 @@ export function BodyMap({ organs, locale, t, copy, onBack, onExplore, onLesson }
                   style={{ left: `${x / mapWidth * 100}%`, top: `${y / mapHeight * 100}%` }}
                   onClick={() => {
                     if (quiz) saveBodyMapPractice((current) => updateBodyMapQuiz(current, (attempt) => pickBodyMapMarker(attempt, id)));
-                    else setSelected(id);
+                    else onSelect(id);
                   }}>
                   <span>{number}</span>
                 </button>
@@ -169,13 +173,16 @@ export function BodyMap({ organs, locale, t, copy, onBack, onExplore, onLesson }
               <div><h2>{organ.name}</h2><p><LocateFixed size={16} aria-hidden />{organ.location}</p></div>
             </div>
             <div className="study-actions">
+              {selected === "lungs" && <button type="button" className="study-primary" onClick={onOpenLungAtlas} lang={atlas.lang}>
+                <ZoomIn size={17} aria-hidden />{atlas.title}
+              </button>}
               <button type="button" onClick={() => onExplore(selected)}>{copy.openModel}</button>
               <button type="button" onClick={() => onLesson(selected)}>{t.nav.lessons}</button>
             </div>
             <ul className="body-map-index" aria-label={side === "front" ? text.front : text.back}>
               {entries.map((id) => (
                 <li key={id}>
-                  <button type="button" aria-pressed={selected === id} onClick={() => setSelected(id)}>
+                  <button type="button" aria-pressed={selected === id} onClick={() => onSelect(id)}>
                     <span aria-hidden>{bodyMapPoints[id].number}</span>{organs[id].name}
                   </button>
                 </li>
