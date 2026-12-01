@@ -265,6 +265,7 @@ export class AnatomyViewer {
         ease: "power2.in",
         onUpdate: () => (this.dirty = true),
       });
+      if (request !== this.loadRequest || this.disposed) return;
       this.assets.release(outgoing);
       this.organ = null;
       this.dirty = true;

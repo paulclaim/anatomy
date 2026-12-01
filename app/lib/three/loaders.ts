@@ -19,6 +19,7 @@ export type LoadedOrgan = {
 
 export class AnatomyAssetManager {
   private loader: GLTFLoader;
+  private disposed = false;
   private cache = new Map<string, LoadedOrgan>();
   private inflight = new Map<string, Promise<LoadedOrgan>>();
   private current: LoadedOrgan | null = null;
@@ -56,6 +57,7 @@ export class AnatomyAssetManager {
     this.inflight.set(url, pending);
     try {
       const organ = await pending;
+      if (this.disposed) throw new Error("The model loader was disposed.");
       this.cache.set(url, organ);
       this.evict();
       this.current = organ;
@@ -151,7 +153,12 @@ export class AnatomyAssetManager {
       gltf.animations.forEach((clip) => mixer?.clipAction(clip).play());
     }
 
-    return { url, pivot, meshes, mixer };
+    const loaded = { url, pivot, meshes, mixer };
+    if (this.disposed) {
+      this.destroy(loaded);
+      throw new Error("The model loader was disposed.");
+    }
+    return loaded;
   }
 
   /** Undoes viewer tools (wireframe, clipping, fade) before a cached organ returns. */
@@ -206,6 +213,7 @@ export class AnatomyAssetManager {
   }
 
   dispose() {
+    this.disposed = true;
     this.release();
     this.cache.forEach((organ) => this.destroy(organ));
     this.cache.clear();

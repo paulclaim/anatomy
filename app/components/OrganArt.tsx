@@ -12,7 +12,7 @@ export function OrganArt({
   size,
 }: {
   organ: Organ;
-  asset: "thumb" | "organ" | "microscopic" | "compare" | "location";
+  asset: "thumb" | "organ" | "microscopic" | "compare" | "location" | "section";
   alt: string;
   size?: number;
 }) {

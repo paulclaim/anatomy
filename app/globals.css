@@ -1023,3 +1023,87 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .library-facts { grid-template-columns: minmax(0,1fr); gap: 8px; }
   .course-progress { font-size: 12px; }
 }
+
+/* The 2D viewer stays in document flow so its controls cannot cover a marker. */
+.viewer-shell.viewer-2d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  min-height: 0;
+  padding: 16px;
+  overflow: visible;
+}
+.viewer-2d::after { display: none; }
+.viewer-2d .quiz-bar,
+.viewer-2d .quiz-answer,
+.viewer-2d .quiz-summary {
+  position: static;
+  transform: none;
+  width: 100%;
+  animation: none;
+}
+.diagram-toggle, .model-recovery button, .diagram-detail button {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffbf5;
+  color: var(--ink);
+  cursor: pointer;
+}
+.diagram-toggle {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: 12px;
+  top: 12px;
+}
+.viewer-2d .diagram-toggle { position: static; align-self: flex-start; }
+.model-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff4e8;
+  font-size: 14px;
+}
+.model-recovery p { margin: 0; }
+.heart-diagram { width: min(100%, 425px); margin: 0; text-align: center; }
+.heart-diagram figcaption { font-weight: 600; }
+.heart-diagram-image { position: relative; width: 100%; aspect-ratio: 1; }
+.heart-diagram-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.diagram-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--marker-color);
+  box-shadow: 0 2px 6px #41202838;
+  background: #fffcf7;
+  color: #301b21;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.diagram-marker:focus-visible { outline: 3px solid #292857; outline-offset: 2px; }
+.diagram-marker[aria-pressed="true"] { background: #382a40; color: white; }
+.diagram-marker[data-result="correct"] { background: #295c39; color: white; }
+.diagram-marker[data-result="incorrect"] { background: #973e37; color: white; }
+.diagram-marker:disabled { cursor: default; }
+.diagram-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
+.diagram-detail span { flex: 1 1 230px; }
+.fallback-organ { width: min(100%, 330px); margin: 0; }
+.fallback-organ img { display: block; width: 100%; height: auto; }
+.fallback-structures { width: 100%; padding-inline-start: 1.5em; margin: 0; }
+.fallback-structures li + li { margin-top: 6px; }
+.quiz-description-options { width: 100%; }

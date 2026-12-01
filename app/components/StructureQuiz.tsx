@@ -1,0 +1,180 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Check, Volume2, X } from "lucide-react";
+import type { Hotspot, Organ } from "../i18n/merge";
+import { format, type UiDictionary } from "../i18n/types";
+import type { ViewerCopy } from "../i18n/viewer";
+import type { Narration } from "../lib/narration";
+import { HeartDiagram, type MarkedAnswer } from "./HeartDiagram";
+
+export type QuizPresentation = "model" | "diagram" | "descriptions";
+
+/** Fisher–Yates. The quiz asks for every structure once, in a fresh order. */
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+type PickRef = { current: (hotspot: Hotspot) => void };
+
+/**
+ * The labelling quiz. Owns its own round state and is mounted with a `key` per
+ * organ, so switching specimens restarts it without a resetting effect.
+ */
+export function StructureQuiz({
+  organ, t, copy, presentation, pickRef, flash, screenY, onExit, onNarrate, onRead,
+}: {
+  organ: Organ;
+  copy: ViewerCopy;
+  presentation: QuizPresentation;
+  t: UiDictionary;
+  pickRef: PickRef;
+  flash: (id: string, correct: boolean) => void;
+  screenY: (id: string) => number | null;
+  onExit: () => void;
+  onNarrate: (content: Narration) => void;
+  onRead: (content: Narration) => void;
+}) {
+  const [seed, setSeed] = useState(0);
+  const [step, setStep] = useState(0);
+  const [score, setScore] = useState(0);
+  const [answer, setAnswer] = useState<(MarkedAnswer & { correct: boolean; picked: string; target: string; atTop: boolean }) | null>(null);
+  const [results, setResults] = useState<boolean[]>([]);
+  const hotspots = organ.hotspots;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const order = useMemo(() => shuffle(hotspots), [hotspots, seed]);
+  const target = order[step];
+  const finished = step >= order.length;
+  const hint = presentation === "model" ? t.quiz.hint : presentation === "diagram" ? copy.diagramHint : copy.descriptionHint;
+  const answerTemplate = presentation === "model" ? t.quiz.answer : copy.correctAnswer;
+  const choices = useMemo(() => target && presentation === "descriptions"
+    ? shuffle([target, ...hotspots.filter((spot) => spot.detail !== target.detail)
+      .filter((spot, index, items) => items.findIndex((item) => item.detail === spot.detail) === index).slice(0, 2)])
+    : [], [target, presentation, hotspots]);
+  const question = useMemo<Narration | null>(() => target ? ({
+    id: `quiz:${target.id}`, kind: "quiz", title: `${t.quiz.find} ${target.label}`,
+    text: [`${t.quiz.find} ${target.label}`, hint, ...choices.map((spot) => spot.detail)].join(". "),
+  }) : null, [target, t, hint, choices]);
+
+  useEffect(() => {
+    if (answer) {
+      onNarrate({
+        id: `feedback:${step}`, kind: "feedback", title: answer.correct ? t.quiz.correct : t.quiz.wrong,
+        text: answer.correct ? `${t.quiz.correct}. ${answer.target}`
+          : `${t.quiz.wrong}. ${format(t.quiz.reveal, { label: answer.picked })}. ${format(answerTemplate, { label: answer.target })}`,
+      });
+    } else if (question) onNarrate(question);
+    else if (finished) onNarrate({
+      id: "quiz:summary", kind: "summary", title: t.quiz.done,
+      text: `${t.quiz.done}. ${format(t.quiz.score, { score: String(score), total: String(order.length) })}`,
+    });
+  }, [answer, question, finished, step, score, order.length, t, onNarrate, answerTemplate]);
+
+  // Refreshed after every render so the viewer's long-lived callback always
+  // sees the current question. Writing a ref in an effect is safe; writing one
+  // during render is not.
+  useEffect(() => {
+    pickRef.current = (hotspot) => {
+      if (!target || answer) return;
+      const correct = hotspot.id === target.id;
+      if (presentation === "model") {
+        flash(hotspot.id, correct);
+        if (!correct) flash(target.id, true);
+      }
+      const revealed = presentation === "model" ? screenY(target.id) : null;
+      setAnswer({ correct, pickedId: hotspot.id, targetId: target.id,
+        picked: hotspot.label, target: target.label, atTop: (revealed ?? 0) > 0.55 });
+      setResults((list) => [...list, correct]);
+      if (correct) setScore((value) => value + 1);
+    };
+    return () => { pickRef.current = () => {}; };
+  });
+
+  const retry = () => {
+    setStep(0);
+    setScore(0);
+    setAnswer(null);
+    setResults([]);
+    setSeed((value) => value + 1);
+  };
+
+  return (
+    <>
+      {target && (
+        <div className="quiz-bar" role="status" aria-live="polite">
+          <div className="quiz-prompt">
+            <em>{t.quiz.find}</em>
+            <strong>{target.label}</strong>
+          </div>
+          <div className="quiz-meta">
+            <span className="quiz-progress">{format(t.quiz.progress, { current: String(step + 1), total: String(order.length) })}</span>
+            <ol className="quiz-pips" aria-hidden>
+              {order.map((hotspot, index) => (
+                <li
+                  key={hotspot.id}
+                  className={index < results.length ? (results[index] ? "ok" : "no") : index === step ? "now" : ""}
+                />
+              ))}
+            </ol>
+            <small>{hint}</small>
+          </div>
+          {question && <button type="button" onClick={() => onRead(question)} aria-label={t.narration.readQuestion}><Volume2 size={16} /></button>}
+          <button type="button" onClick={onExit} aria-label={t.quiz.exit}><X size={16} /></button>
+        </div>
+      )}
+
+      {target && presentation === "diagram" && (
+        <HeartDiagram organ={organ} title={copy.heartDiagram} quiz answer={answer} onPick={(spot) => pickRef.current(spot)} />
+      )}
+      {target && presentation === "descriptions" && (
+        <ol className="course-options quiz-description-options">
+          {choices.map((spot, index) => (
+            <li key={spot.id}>
+              <button type="button" disabled={Boolean(answer)}
+                data-result={spot.id === answer?.targetId ? "correct" : spot.id === answer?.pickedId ? "incorrect" : undefined}
+                onClick={() => pickRef.current(spot)}><span aria-hidden>{index + 1}</span>{spot.detail}</button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {answer && (
+        <div className={`quiz-answer ${answer.correct ? "ok" : "no"} ${answer.atTop ? "at-top" : ""}`} role="status" aria-live="assertive">
+          <span className="quiz-answer-icon">{answer.correct ? <Check size={22} /> : <X size={22} />}</span>
+          <div>
+            <strong>{answer.correct ? t.quiz.correct : t.quiz.wrong}</strong>
+            {answer.correct ? (
+              <span>{answer.target}</span>
+            ) : (
+              <>
+                <span>{format(t.quiz.reveal, { label: answer.picked })}</span>
+                <span className="quiz-answer-hint">{format(answerTemplate, { label: answer.target })}</span>
+              </>
+            )}
+          </div>
+          <button className="quiz-next" type="button" onClick={() => {
+            setAnswer(null);
+            setStep((value) => value + 1);
+          }}>{step + 1 === order.length ? t.narration.finish : t.narration.next}</button>
+        </div>
+      )}
+
+      {finished && (
+        <div className="quiz-summary" role={presentation === "model" ? "dialog" : "status"} aria-modal={presentation === "model" || undefined}>
+          <span className="modal-icon">{score === order.length ? "★" : "✓"}</span>
+          <h2>{t.quiz.done}</h2>
+          <p>{format(t.quiz.score, { score: String(score), total: String(order.length) })}</p>
+          <div className="quiz-summary-actions">
+            <button type="button" className="lesson-button" onClick={retry}>{t.quiz.retry}</button>
+            <button type="button" onClick={onExit}>{t.quiz.exit}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import {
   ArrowRight,
@@ -27,9 +27,14 @@ import { OrganArt } from "./OrganArt";
 import { OrganViewer } from "./OrganViewer";
 import { NarrationControls } from "./NarrationControls";
 import { GuidedLesson } from "./GuidedLesson";
-import { LessonCatalog, LibraryPage, NotesPage, SystemsPage, type LibraryFocus } from "./LearningPages";
+import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
+import { getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
-import { lessonSteps, stepNarration } from "../lib/learning";
+import { lessonNarration } from "../lib/learning";
+import {
+  getServerStudySearch, getStudySearch, loadLessonProgress, navigateStudy, readStudyLocation,
+  saveLessonProgress, subscribeToStudyLocation, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
+} from "../lib/study-state";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import type { OrganId } from "../lib/anatomy-data";
@@ -39,7 +44,6 @@ import { buildOrgans, indexOrgans, type Organ } from "../i18n/merge";
 import { format, type Dictionary, type UiDictionary } from "../i18n/types";
 
 type Modal = "animation" | "system" | null;
-type Page = keyof UiDictionary["nav"];
 
 const navigation = [
   ["explore", Compass], ["systems", BrainCircuit], ["lessons", BookOpen],
@@ -77,7 +81,9 @@ function LanguageSwitcher({ locale, t }: { locale: LocaleConfig; t: UiDictionary
         aria-label={t.language.choose}
         value={locale.code}
         onChange={(event) => {
-          window.location.pathname = `/${event.target.value}`;
+          const url = new URL(window.location.href);
+          url.pathname = `/${event.target.value}`;
+          window.location.assign(url);
         }}
       >
         {locales.map((entry) => (
@@ -96,12 +102,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const organs = useMemo(() => buildOrgans(dictionary.organs), [dictionary.organs]);
   const organById = useMemo(() => indexOrgans(organs), [organs]);
 
-  const [page, setPage] = useState<Page>("explore");
-  const [courseId, setCourseId] = useState<OrganId | null>(null);
-  const [entryId, setEntryId] = useState<OrganId>("heart");
-  const [entryFocus, setEntryFocus] = useState<LibraryFocus>(null);
-  const [noteId, setNoteId] = useState<OrganId>("heart");
-  const [organId, setOrganId] = useState<OrganId>("heart");
+  const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
+  const location = readStudyLocation(search);
+  const { page, courseId, entryId, entryFocus, noteId, organId } = location;
+  const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [autoRotate, setAutoRotate] = useState(true);
   const [compare, setCompare] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
@@ -116,6 +120,9 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const courseOrgan = courseId ? organById[courseId] : null;
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
+  const courseProgress = courseId ? progressByOrgan[courseId] ?? loadLessonProgress(courseId) : null;
+  const narration = courseOrgan && courseProgress
+    ? lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress) : organNarration;
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -132,46 +139,45 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     );
   }, [organId, page]);
 
-  const openPage = (next: Page) => {
+  useEffect(() => {
+    const resetAfterHistoryNavigation = () => {
+      player.clear();
+      setQuizActive(false);
+      setCompare(false);
+      setModal(null);
+      setMobileLibrary(false);
+    };
+    window.addEventListener("popstate", resetAfterHistoryNavigation);
+    return () => window.removeEventListener("popstate", resetAfterHistoryNavigation);
+  }, [player]);
+
+  const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
-    setPage(next);
-    setCourseId(null);
-    setEntryFocus(null);
+    navigateStudy({ ...location, page: next, courseId: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setCompare(false);
     setModal(null);
     setMobileLibrary(false);
-    if (next === "notes") setNoteId(organId);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const openLesson = (id: OrganId) => {
-    openPage("lessons");
-    setCourseId(id);
-    const selected = organById[id];
-    player.autoRead(stepNarration(selected, lessonSteps(selected, t, copy, locale.code)[0], 0));
+    openPage("lessons", { courseId: id });
+    player.autoRead(lessonNarration(organById[id], organs, t, copy, locale.code, progressByOrgan[id] ?? loadLessonProgress(id)));
   };
 
-  const openLibrary = (id: OrganId, focus: LibraryFocus) => {
-    openPage("library");
-    setEntryId(id);
-    setEntryFocus(focus);
-  };
-
-  const openNote = (id: OrganId) => {
-    openPage("notes");
-    setNoteId(id);
-  };
+  const openLibrary = (id: OrganId, focus: LibraryFocus) => openPage("library", { entryId: id, entryFocus: focus });
+  const openNote = (id: OrganId) => openPage("notes", { noteId: id });
 
   const selectOrgan = (id: OrganId) => {
-    if (page !== "explore") openPage("explore");
+    if (page !== "explore") openPage("explore", { organId: id });
+    else navigateStudy({ ...location, organId: id });
     if (organById[id].illustrated) {
       ["organ", "microscopic", "compare", "location"].forEach((asset) => {
         const image = new Image();
         image.src = `/anatomy/${id}/${asset}.webp`;
       });
     }
-    setOrganId(id);
     setMobileLibrary(false);
     setCompare(false);
     setQuizActive(false);
@@ -219,7 +225,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       {(page === "explore" || (page === "lessons" && courseOrgan)) && <NarrationControls
         player={player}
         state={speech}
-        fallback={organNarration}
+        fallback={narration}
         t={t.narration}
         hasChildren={page === "explore" && Boolean(organ.childDescription)}
         showCurrentTitle={page === "lessons"}
@@ -227,14 +233,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       />}
 
       {page === "systems" && <SystemsPage organs={organs} t={t} copy={copy} onExplore={selectOrgan} onLesson={openLesson} />}
-      {page === "lessons" && (courseOrgan ? (
+      {page === "lessons" && (courseOrgan && courseProgress ? (
         <GuidedLesson key={courseOrgan.id} organ={courseOrgan} organs={organs} t={t} copy={copy} locale={locale.code}
+          progress={courseProgress} onProgress={(progress) => {
+            saveLessonProgress(courseOrgan.id, progress);
+            setProgressByOrgan((previous) => ({ ...previous, [courseOrgan.id]: progress }));
+          }}
           canRead={speech.supported === true} onAutoRead={player.autoRead} onRead={player.read}
           onBack={() => openPage("lessons")} onExplore={() => selectOrgan(courseOrgan.id)} />
       ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson} />)}
       {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
-        selected={entryId} focus={entryFocus} onSelect={(id) => { setEntryId(id); setEntryFocus(null); }} onLesson={openLesson} onExplore={selectOrgan} onNote={openNote} />}
-      <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={setNoteId} /></div>
+        selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={selectOrgan} onNote={openNote} />}
+      <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={(id) => navigateStudy({ ...location, noteId: id })} /></div>
 
       {page === "explore" && <>
 
@@ -275,6 +285,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <OrganViewer
           organ={organ}
           t={t}
+          copy={getViewerCopy(locale.code)}
+          openModelLabel={copy.openModel}
           autoRotate={autoRotate}
           onAutoRotate={setAutoRotate}
           compare={compare}

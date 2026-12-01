@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import type { Hotspot } from "../../i18n/merge";
 
-export type Marker = {
+export type SurfaceHotspot = Hotspot & { position: NonNullable<Hotspot["position"]> };
+
+type Marker = {
   hotspot: Hotspot;
   dot: THREE.Sprite;
   pulse: THREE.Sprite;
@@ -126,8 +128,9 @@ export class HotspotLayer {
     return this.markers;
   }
 
-  attach(pivot: THREE.Group, hotspots: Hotspot[], meshes: THREE.Mesh[]) {
+  attach(pivot: THREE.Group, structures: Hotspot[], meshes: THREE.Mesh[]) {
     this.clear();
+    const hotspots = structures.filter((spot): spot is SurfaceHotspot => spot.position !== undefined);
     if (!hotspots.length) return;
 
     const anchors = snapToSurface(hotspots, pivot, meshes);
@@ -339,7 +342,7 @@ type Candidate = { distance: number; mesh: THREE.Mesh; index: number; point: THR
  * One linear pass over the vertices, run once per organ — far cheaper and
  * steadier than raycasting a mesh every frame.
  */
-function snapToSurface(hotspots: Hotspot[], pivot: THREE.Group, meshes: THREE.Mesh[]) {
+function snapToSurface(hotspots: SurfaceHotspot[], pivot: THREE.Group, meshes: THREE.Mesh[]) {
   const targets = hotspots.map((hotspot) => new THREE.Vector3(...hotspot.position));
   const directions = targets.map((target) => target.clone().normalize());
   const tiers: (Candidate | null)[][] = hotspots.map(() => DIRECTION_CONES.map(() => null));

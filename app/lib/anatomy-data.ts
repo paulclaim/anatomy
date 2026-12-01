@@ -18,7 +18,10 @@ export type HotspotStructure = {
   id: string;
   /** Terminologia Anatomica term — the canonical identity across all locales. */
   ta: string;
-  position: [number, number, number];
+  /** Omit for structures taught on a section diagram only. */
+  position?: [number, number, number];
+  /** Location on the diagram as percentages, measured from top left. */
+  diagram?: [number, number];
   color: string;
 };
 
@@ -43,12 +46,12 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Cor",
     hotspots: [
-      { id: "aorta", ta: "Aorta", position: [-0.35, 1.65, 0.55], color: "#ee7c6a" },
-      { id: "left-atrium", ta: "Atrium sinistrum", position: [0.82, 0.65, 0.5], color: "#f2a33b" },
-      { id: "right-atrium", ta: "Atrium dextrum", position: [-0.9, 0.35, 0.55], color: "#6393d8" },
-      { id: "left-ventricle", ta: "Ventriculus sinister", position: [0.7, -0.75, 0.65], color: "#f2a33b" },
-      { id: "right-ventricle", ta: "Ventriculus dexter", position: [-0.65, -0.68, 0.66], color: "#ee7c6a" },
-      { id: "mitral", ta: "Valva atrioventricularis sinistra", position: [0.18, -1.35, 0.48], color: "#d89bc4" },
+      { id: "aorta", ta: "Aorta", position: [0.25, 1.49, 0.13], diagram: [55, 22], color: "#ee7c6a" },
+      { id: "left-atrium", ta: "Atrium sinistrum", diagram: [73, 45], color: "#f2a33b" },
+      { id: "right-atrium", ta: "Atrium dextrum", diagram: [33, 45], color: "#6393d8" },
+      { id: "left-ventricle", ta: "Ventriculus sinister", diagram: [68, 72], color: "#f2a33b" },
+      { id: "right-ventricle", ta: "Ventriculus dexter", diagram: [42, 68], color: "#ee7c6a" },
+      { id: "mitral", ta: "Valva atrioventricularis sinistra", diagram: [70, 56], color: "#d89bc4" },
     ],
   },
   {

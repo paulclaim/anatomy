@@ -6,6 +6,7 @@ import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
 import type { UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
+import type { LibraryFocus } from "../lib/study-state";
 import { groupBySystem, matchesLibrary } from "../lib/learning";
 import { OrganArt } from "./OrganArt";
 
@@ -77,8 +78,6 @@ export function LessonCatalog({ organs, copy, onStart }: Pick<BaseProps, "organs
     </LearningPage>
   );
 }
-
-export type LibraryFocus = "tissue" | "conditions" | null;
 
 export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect, onExplore, onLesson, onNote }: BaseProps & {
   locale: string;
@@ -163,6 +162,12 @@ export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect
 
 const NOTES_KEY = "anatomy-organ-notes-v1";
 const NOTES_EVENT = "anatomy-notes-updated";
+const noteDraftKey = (id: OrganId) => `anatomy-note-draft-v1:${id}`;
+
+function getNoteDraft(id: OrganId) {
+  try { return sessionStorage.getItem(noteDraftKey(id)); }
+  catch { return null; }
+}
 type Notes = Partial<Record<OrganId, string>>;
 
 function getStoredNotes() {
@@ -197,11 +202,12 @@ export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
   const noteInput = useId();
   const raw = useSyncExternalStore(subscribeToNotes, getStoredNotes, () => null);
   const saved = useMemo(() => readNotes(raw), [raw]);
+  const cachedDraft = useSyncExternalStore(subscribeToNotes, () => getNoteDraft(selected), () => null);
   const [drafts, setDrafts] = useState<Notes>({});
   const [failed, setFailed] = useState<OrganId | null>(null);
   const [lastSaved, setLastSaved] = useState<OrganId | null>(null);
   const current = organs.find((organ) => organ.id === selected)!;
-  const note = drafts[selected] ?? saved[selected] ?? "";
+  const note = drafts[selected] ?? cachedDraft ?? saved[selected] ?? "";
   const changed = note !== (saved[selected] ?? "");
   const status = failed === selected ? copy.storageError : changed ? copy.unsaved : saved[selected] || lastSaved === selected ? copy.saved : "";
 
@@ -211,6 +217,8 @@ export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
       if (note.trim()) next[selected] = note;
       else delete next[selected];
       localStorage.setItem(NOTES_KEY, JSON.stringify(next));
+      try { sessionStorage.removeItem(noteDraftKey(selected)); }
+      catch { /* Saving the final note does not depend on draft storage. */ }
       window.dispatchEvent(new Event(NOTES_EVENT));
       setDrafts((previous) => {
         const nextDrafts = { ...previous };
@@ -241,8 +249,14 @@ export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
           <div className="note-field">
             <label htmlFor={noteInput}>{copy.note}</label>
             <textarea id={noteInput} value={note} placeholder={copy.noteHint} maxLength={10000} onChange={(event) => {
-              setFailed(null);
-              setDrafts((previous) => ({ ...previous, [selected]: event.target.value }));
+              const value = event.target.value;
+              setDrafts((previous) => ({ ...previous, [selected]: value }));
+              try {
+                if (value === (saved[selected] ?? "")) sessionStorage.removeItem(noteDraftKey(selected));
+                else sessionStorage.setItem(noteDraftKey(selected), value);
+                window.dispatchEvent(new Event(NOTES_EVENT));
+                setFailed(null);
+              } catch { setFailed(selected); }
             }} />
           </div>
           <div className="study-actions">

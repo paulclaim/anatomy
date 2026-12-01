@@ -3,6 +3,7 @@ import type { Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { Narration } from "./narration";
 import type { OrganId } from "./anatomy-data";
+import type { LessonProgress } from "./study-state";
 
 export function groupBySystem(organs: Organ[]) {
   const groups = new Map<string, Organ[]>();
@@ -30,7 +31,7 @@ type Step = {
   title: string;
   text?: string;
   parts?: Organ["hotspots"];
-  image: "organ" | "location";
+  image: "organ" | "location" | "section";
 };
 
 const simpleLocations = {
@@ -64,7 +65,7 @@ export function lessonSteps(organ: Organ, t: UiDictionary, copy: LearningCopy, l
     { title: copy.overview, text: organ.childDescription ?? organ.description, image: "organ" },
     { title: t.info.location, text: locations?.[organ.id] ?? organ.location, image: "location" },
     { title: t.viewer.structures,
-      parts: organ.hotspots.slice(0, 2), image: "organ" },
+      parts: organ.id === "heart" ? organ.hotspots : organ.hotspots.slice(0, 2), image: organ.id === "heart" ? "section" : "organ" },
   ];
 }
 
@@ -86,7 +87,13 @@ const simpleFunctions = {
   },
 } satisfies Record<string, Record<OrganId, string>>;
 
-export type LessonQuestion = { prompt: string; options: string[]; correct: string; explanation: string };
+type LessonQuestion = {
+  prompt: string;
+  options: string[];
+  optionIds: OrganId[];
+  correct: string;
+  explanation: string;
+};
 
 export function lessonQuestions(organ: Organ, organs: Organ[], locale: string, copy: LearningCopy): LessonQuestion[] {
   const index = organs.findIndex((item) => item.id === organ.id);
@@ -94,14 +101,43 @@ export function lessonQuestions(organ: Organ, organs: Organ[], locale: string, c
   const simple = simpleFunctions[locale as keyof typeof simpleFunctions];
   const work = (item: Organ) => simple?.[item.id] ?? item.function;
   const part = organ.hotspots[0];
-  const makeQuestion = (prompt: string, correct: string, distractors: string[], position: number, explanation: string) => {
-    const options = [...new Set(distractors)].filter((item) => item !== correct).slice(0, 2);
-    options.splice(position % (options.length + 1), 0, correct);
-    return { prompt: format(prompt, { organ: organ.name }), correct, options, explanation };
+  const makeQuestion = (prompt: string, label: (item: Organ) => string, position: number, explanation: string) => {
+    const choices = others.slice(0, 2);
+    choices.splice(position % (choices.length + 1), 0, organ);
+    return {
+      prompt: format(prompt, { organ: organ.name }),
+      correct: label(organ),
+      options: choices.map(label),
+      optionIds: choices.map((item) => item.id),
+      explanation,
+    };
   };
   return [
-    makeQuestion(copy.functionQuestion, work(organ), others.map(work), index + 1, work(organ)),
-    makeQuestion(copy.structureQuestion, part.label, others.flatMap((item) => item.hotspots.slice(0, 1).map((spot) => spot.label)),
-      index + 2, `${part.label}：${part.childDetail ?? part.detail}`),
+    makeQuestion(copy.functionQuestion, work, index + 1, work(organ)),
+    makeQuestion(copy.structureQuestion, (item) => item.hotspots[0].label, index + 2,
+      `${part.label}：${part.childDetail ?? part.detail}`),
   ];
+}
+
+export function questionNarration(organ: Organ, item: LessonQuestion, index: number): Narration {
+  return {
+    id: `lesson:${organ.id}:quiz:${index}`,
+    kind: "quiz",
+    title: item.prompt,
+    text: `${item.prompt} ${item.options.map((option, position) => `${position + 1}: ${option}`).join(". ")}`,
+  };
+}
+
+export function lessonNarration(organ: Organ, organs: Organ[], t: UiDictionary, copy: LearningCopy, locale: string, progress: LessonProgress): Narration {
+  const step = lessonSteps(organ, t, copy, locale)[progress.step];
+  if (step) return stepNarration(organ, step, progress.step);
+  const questions = lessonQuestions(organ, organs, locale, copy);
+  const question = questions[progress.question];
+  if (!question) {
+    const result = format(t.quiz.score, { score: String(progress.score), total: String(questions.length) });
+    return { id: `lesson:${organ.id}:result`, kind: "summary", title: t.quiz.done, text: `${t.quiz.done}. ${result}` };
+  }
+  if (progress.picked === null) return questionNarration(organ, question, progress.question);
+  const title = progress.picked === organ.id ? t.quiz.correct : t.quiz.wrong;
+  return { id: `lesson:${organ.id}:answer:${progress.question}`, kind: "feedback", title, text: `${title}. ${question.explanation}` };
 }

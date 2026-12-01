@@ -4,7 +4,9 @@ import { locales } from "../app/i18n/config.ts";
 import { getDictionary } from "../app/i18n/dictionaries.ts";
 import { getLearningCopy } from "../app/i18n/learning.ts";
 import { buildOrgans } from "../app/i18n/merge.ts";
-import { groupBySystem, lessonQuestions, lessonSteps, matchesLibrary, stepNarration } from "../app/lib/learning.ts";
+import { groupBySystem, lessonNarration, lessonQuestions, lessonSteps, matchesLibrary, stepNarration } from "../app/lib/learning.ts";
+
+import { initialLessonProgress, parseLessonProgress, readStudyLocation } from "../app/lib/study-state.ts";
 
 test("system browsing includes every organ and shows the pancreas in both relevant systems", async () => {
   for (const { code } of locales) {
@@ -47,4 +49,47 @@ test("each localized course can read its steps and quiz the same structure the c
       }
     }
   }
+});
+
+test("heart chamber and valve questions use the section diagram", async () => {
+  const { ui, organs: content } = await getDictionary("zh");
+  const heart = buildOrgans(content).find(({ id }) => id === "heart");
+  assert.deepEqual(heart.hotspots.filter(({ position }) => position).map(({ id }) => id), ["aorta"]);
+  assert.equal(heart.hotspots.length, 6);
+  for (const { diagram } of heart.hotspots) {
+    assert.ok(diagram?.every((value) => value > 0 && value < 100));
+  }
+  const [, , structures] = lessonSteps(heart, ui, getLearningCopy("zh"), "zh");
+  assert.equal(structures.image, "section");
+  assert.deepEqual(structures.parts, heart.hotspots);
+});
+
+test("answers keep the same identity when restoring course work across locales", async () => {
+  const allQuestions = async (code) => {
+    const { organs } = await getDictionary(code);
+    const built = buildOrgans(organs);
+    return built.flatMap((organ) => lessonQuestions(organ, built, code, getLearningCopy(code)));
+  };
+  const ids = (questions) => questions.map(({ optionIds }) => optionIds);
+  const english = ids(await allQuestions("en"));
+  for (const { code } of locales) assert.deepEqual(ids(await allQuestions(code)), english, code);
+
+  const { ui, organs } = await getDictionary("zh");
+  const built = buildOrgans(organs);
+  const organ = built.find(({ id }) => id === "brain");
+  const saved = { step: 3, question: 0, picked: "brain", score: 1 };
+  const restored = parseLessonProgress(JSON.stringify(saved));
+  assert.deepEqual(restored, saved);
+  assert.equal(lessonNarration(organ, built, ui, getLearningCopy("zh"), "zh", restored).title, ui.quiz.correct);
+  assert.equal(parseLessonProgress('{"step":3,"question":2,"picked":"brain","score":2}'), initialLessonProgress);
+  assert.equal(parseLessonProgress("invalid"), initialLessonProgress);
+});
+
+test("study links reopen the same organ and sanitize invalid route fields", () => {
+  assert.equal(readStudyLocation("?view=lessons&lesson=brain").courseId, "brain");
+  assert.equal(readStudyLocation("?view=notes&organ=lungs&note=heart").noteId, "heart");
+  assert.equal(readStudyLocation("?view=notes&organ=lungs").noteId, "lungs");
+  assert.equal(readStudyLocation("?view=broken&lesson=brain&organ=undefined").page, "explore");
+  assert.equal(readStudyLocation("?view=lessons&lesson=invalid&focus=tissue").courseId, null);
+  assert.equal(readStudyLocation("?view=lessons&lesson=brain&focus=tissue").entryFocus, null);
 });

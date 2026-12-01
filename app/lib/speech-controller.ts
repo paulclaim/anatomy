@@ -102,6 +102,12 @@ export class SpeechController {
     this.update({ current: content, status: "idle", problem: null });
   };
 
+  clear = () => {
+    this.cancel();
+    this.cursor = this.boundary = 0;
+    this.update({ current: null, status: "idle", problem: null });
+  };
+
   read = (content: Narration) => {
     this.prepare(content);
     if (!this.engine || !this.factory) {
