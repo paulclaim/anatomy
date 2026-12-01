@@ -1,4 +1,5 @@
 import { organIds, structureById, type OrganId } from "./anatomy-data";
+import { pathwayIds } from "../i18n/pathways";
 
 const pages = ["explore", "systems", "lessons", "library", "notes"] as const;
 export type StudyPage = typeof pages[number];
@@ -8,7 +9,7 @@ function isOrganId(value: unknown): value is OrganId {
   return organIds.some((id) => id === value);
 }
 
-const systemViews = ["circulation", "digestion", "senses", "map"] as const;
+const systemViews = [...pathwayIds, "map"] as const;
 export type SystemView = (typeof systemViews)[number];
 
 export function readStudyLocation(search: string) {

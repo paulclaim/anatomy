@@ -132,13 +132,14 @@ test("structure mistakes are queued once for the next local day and cleared by a
   assert.deepEqual(parseReviews(JSON.stringify([...missed, ...missed, { ...missed[0], organId: "lungs" }])), missed);
 });
 
-test("review and system routes reopen only known structures and activities", () => {
+test("review and system routes reopen only known structures and activities", async () => {
+  const { pathwayIds } = await import("../app/i18n/pathways.ts");
   assert.equal(readStudyLocation("?organ=heart&review=left-atrium").reviewId, "left-atrium");
   assert.equal(readStudyLocation("?organ=lungs&review=left-atrium").reviewId, null);
   assert.equal(readStudyLocation("?view=lessons&review=left-atrium").reviewId, null);
-  assert.equal(readStudyLocation("?view=systems&system=circulation").systemView, "circulation");
-  assert.equal(readStudyLocation("?view=systems&system=digestion").systemView, "digestion");
-  assert.equal(readStudyLocation("?view=systems&system=senses").systemView, "senses");
+  for (const id of pathwayIds) {
+    assert.equal(readStudyLocation(`?view=systems&system=${id}`).systemView, id);
+  }
   assert.equal(readStudyLocation("?view=systems&system=map").systemView, "map");
   assert.equal(readStudyLocation("?view=systems&system=unsupported").systemView, null);
 });

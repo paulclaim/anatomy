@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleUserRound, Hand, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CircleUserRound, Droplet, Hand, Volume2 } from "lucide-react";
 import {
   getPathway,
   pathwayFeedbackNarration,
@@ -20,6 +20,7 @@ import { OrganArt } from "./OrganArt";
 
 const loopArrows = [ArrowUp, ArrowRight, ArrowDown, ArrowLeft] as const;
 const flowArrows = [ArrowRight, ArrowDown, ArrowLeft, null] as const;
+const fallbackIcons = { body: CircleUserRound, hand: Hand, drop: Droplet } as const;
 
 export function SystemPathwayLesson({
   pathwayId,
@@ -95,15 +96,14 @@ export function SystemPathwayLesson({
           >
             {pathway.stops.map((stop, index) => {
               const Arrow = arrows[index];
+              const Icon = fallbackIcons[stop.fallbackIcon ?? "body"];
               return (
                 <li key={index} data-phase={stop.phase}>
                   <button type="button" aria-pressed={index === active} onClick={() => selectStop(index)}>
                     {stop.organ ? (
                       <OrganArt organ={organs[stop.organ]} asset="thumb" alt="" size={58} />
-                    ) : stop.fallbackIcon === "hand" ? (
-                      <Hand size={42} strokeWidth={1.4} aria-hidden />
                     ) : (
-                      <CircleUserRound size={44} strokeWidth={1.4} aria-hidden />
+                      <Icon size={44} strokeWidth={1.4} aria-hidden />
                     )}
                     <span>{stop.name}</span>
                   </button>

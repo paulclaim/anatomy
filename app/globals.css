@@ -1320,9 +1320,16 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff7ef;
 }
 .system-feature-links button:hover, .review-resume:hover { border-color: #ae837b; }
-.system-feature-links button > svg:first-child { color: #9c4c50; flex-shrink: 0; }
-.system-feature-copy { display: grid; gap: 2px; }
-.system-feature-copy small { color: var(--muted); }
+.system-feature-links button > svg { flex-shrink: 0; }
+.system-feature-links button > svg:first-child { color: #9c4c50; }
+.system-pathways h2 { margin-block-end: 12px; }
+.system-pathways .system-feature-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.system-pathways .system-feature-links button { padding-block: 14px; }
+.system-feature-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.system-feature-copy small { color: var(--study-ink-muted); line-height: 1.45; }
+.system-feature-copy .system-feature-status { color: var(--study-green); font-weight: 600; }
+@media (max-width: 900px) { .system-pathways .system-feature-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .system-pathways .system-feature-links { grid-template-columns: minmax(0, 1fr); } }
 .circulation-intro { color: #625852; margin-block: 0 14px; }
 .circulation-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .circulation-diagram { background: #fffcf7; }
@@ -1358,10 +1365,10 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .circulation-route.pathway-flow li:nth-child(2) .circulation-arrow { left: 50%; top: calc(100% + 15px); }
 .circulation-route.pathway-flow li:nth-child(3) .circulation-arrow { left: -15px; top: 50%; }
 .circulation-diagram [data-phase="low"] { --phase-color: #525e9e; }
-.circulation-diagram [data-phase="high"] { --phase-color: #a7474c; }
-.circulation-diagram [data-phase="digest"] { --phase-color: #9a6332; }
-.circulation-diagram [data-phase="supply"] { --phase-color: #35694e; }
-.circulation-diagram [data-phase="sensory"] { --phase-color: #446489; }
+.circulation-diagram :is([data-phase="high"], [data-phase="blood"]) { --phase-color: #a7474c; }
+.circulation-diagram :is([data-phase="digest"], [data-phase="urine"]) { --phase-color: #9a6332; }
+.circulation-diagram :is([data-phase="supply"], [data-phase="response"]) { --phase-color: #35694e; }
+.circulation-diagram :is([data-phase="sensory"], [data-phase="signal"]) { --phase-color: #446489; }
 .circulation-diagram [data-phase="motor"] { --phase-color: #9c4c50; }
 .circulation-arrow { color: var(--phase-color); }
 .circulation-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-block-start: 14px; }

@@ -2,7 +2,7 @@ const fields = [
   "systemsIntro", "lessonsTitle", "lessonsIntro", "libraryIntro", "notesIntro",
   "openModel", "search", "allSystems", "noResults", "back", "previous", "nextStep",
   "startQuiz", "overview", "functionQuestion", "structureQuestion", "save", "saved",
-  "unsaved", "storageError", "note", "noteHint", "startLesson", "resumePathway", "pathwayCompleted",
+  "unsaved", "storageError", "note", "noteHint", "startLesson", "resumePathway", "pathwayCompleted", "pathwaysTitle",
 ] as const;
 
 type Field = typeof fields[number];
@@ -20,7 +20,7 @@ const translations = {
     "开始测验", "认识它", "{organ}主要负责什么？", "下面哪一个是{organ}的一部分？",
     "保存笔记", "已保存", "有未保存的修改", "无法保存，请检查浏览器的存储权限或空间。",
     "学习笔记", "用自己的话写下今天的发现，或记下一个想问的问题。", "开始学习",
-    "继续学习", "已完成",
+    "继续学习", "已完成", "器官协同讲解",
   ],
   en: [
     "Browse organs by body system and discover what they do.", "Step-by-step lessons for children",
@@ -30,7 +30,7 @@ const translations = {
     "Start quiz", "Meet the organ", "What is the main job of the {organ}?", "Which of these is part of the {organ}?",
     "Save note", "Saved", "Unsaved changes", "Could not save. Check available space or browser storage permissions.",
     "Learning notes", "Write what you discovered today or a question you want to ask.", "Start lesson",
-    "Resume lesson", "Completed",
+    "Resume lesson", "Completed", "How organs work together",
   ],
   es: [
     "Explora los órganos por sistemas del cuerpo.", "Cursos paso a paso", "Conoce un órgano, ubícalo, explora sus partes y responde dos preguntas.",
@@ -39,7 +39,7 @@ const translations = {
     "Iniciar cuestionario", "Conoce el órgano", "¿Cuál es la función principal de este órgano ({organ})?", "¿Cuál de estas estructuras forma parte de este órgano ({organ})?",
     "Guardar nota", "Guardada", "Cambios sin guardar", "No se pudo guardar. Revisa el almacenamiento del navegador.",
     "Notas de estudio", "Anota lo que descubriste o una pregunta que quieras hacer.", "Empezar lección",
-    "Continuar lección", "Completada",
+    "Continuar lección", "Completada", "Cómo trabajan juntos los órganos",
   ],
   hi: [
     "शरीर की प्रणालियों के अनुसार अंग देखें।", "चरणबद्ध पाठ", "अंग, उसकी जगह और उसके हिस्से जानें, फिर दो सवालों के जवाब दें।",
@@ -48,7 +48,7 @@ const translations = {
     "प्रश्नोत्तरी शुरू करें", "अंग को जानें", "{organ} का मुख्य काम क्या है?", "इनमें से कौन सा {organ} का हिस्सा है?",
     "नोट सहेजें", "सहेजा गया", "बदलाव सहेजे नहीं गए", "नोट नहीं सहेजा गया। ब्राउज़र का संग्रहण जाँचें।",
     "अध्ययन नोट", "अपनी कोई खोज या सवाल लिखें।", "पाठ शुरू करें",
-    "पाठ जारी रखें", "पूरा हुआ",
+    "पाठ जारी रखें", "पूरा हुआ", "अंग मिलकर कैसे काम करते हैं",
   ],
   ar: [
     "تصفّح الأعضاء بحسب أجهزة الجسم.", "دروس خطوة بخطوة", "تعرّف على العضو وموقعه وأجزائه ثم أجب عن سؤالين.",
@@ -57,7 +57,7 @@ const translations = {
     "بدء الاختبار", "تعرّف على العضو", "ما الوظيفة الأساسية لهذا العضو ({organ})؟", "أيّ من هذه البنى جزء من هذا العضو ({organ})؟",
     "حفظ الملاحظة", "تم الحفظ", "تغييرات غير محفوظة", "تعذّر الحفظ. تحقّق من مساحة التخزين أو الأذونات.",
     "ملاحظات التعلّم", "دوّن ما اكتشفته أو سؤالًا تود طرحه.", "بدء الدرس",
-    "متابعة الدرس", "مكتمل",
+    "متابعة الدرس", "مكتمل", "كيف تعمل الأعضاء معًا",
   ],
   pt: [
     "Explore os órgãos por sistema do corpo.", "Aulas passo a passo", "Conheça um órgão, veja onde ele fica e suas partes e responda a duas perguntas.",
@@ -66,7 +66,7 @@ const translations = {
     "Iniciar quiz", "Conheça o órgão", "Qual é a principal função deste órgão ({organ})?", "Qual destas estruturas faz parte deste órgão ({organ})?",
     "Salvar nota", "Salva", "Alterações não salvas", "Não foi possível salvar. Verifique o armazenamento do navegador.",
     "Notas de estudo", "Anote o que descobriu ou uma pergunta que queira fazer.", "Começar aula",
-    "Continuar aula", "Concluída",
+    "Continuar aula", "Concluída", "Como os órgãos trabalham juntos",
   ],
   fr: [
     "Explore les organes par système du corps.", "Cours étape par étape", "Découvre un organe, son emplacement et ses parties, puis réponds à deux questions.",
@@ -75,7 +75,7 @@ const translations = {
     "Démarrer le quiz", "Découvre l’organe", "Quel est le rôle principal de cet organe ({organ}) ?", "Quelle structure fait partie de cet organe ({organ}) ?",
     "Enregistrer la note", "Enregistrée", "Modifications non enregistrées", "Impossible d’enregistrer. Vérifie le stockage du navigateur.",
     "Notes d’apprentissage", "Écris ta découverte du jour ou une question à poser.", "Commencer le cours",
-    "Reprendre le cours", "Terminé",
+    "Reprendre le cours", "Terminé", "Comment les organes travaillent ensemble",
   ],
   de: [
     "Entdecke Organe nach Körpersystem.", "Kurse Schritt für Schritt", "Lerne ein Organ, seine Lage und seine Teile kennen und beantworte zwei Fragen.",
@@ -84,7 +84,7 @@ const translations = {
     "Quiz starten", "Das Organ kennenlernen", "Was ist die Hauptaufgabe dieses Organs ({organ})?", "Welche Struktur ist Teil dieses Organs ({organ})?",
     "Notiz speichern", "Gespeichert", "Ungespeicherte Änderungen", "Speichern fehlgeschlagen. Prüfe den Browserspeicher.",
     "Lernnotizen", "Schreibe auf, was du entdeckt hast oder fragen möchtest.", "Lektion beginnen",
-    "Lektion fortsetzen", "Abgeschlossen",
+    "Lektion fortsetzen", "Abgeschlossen", "Wie Organe zusammenarbeiten",
   ],
   ja: [
     "体の器官を系統別に見てみよう。", "ステップで学ぶレッスン", "器官の働き、場所、つくりを学び、最後に二つの問題に答えよう。",
@@ -93,7 +93,7 @@ const translations = {
     "クイズを始める", "器官を知る", "{organ}の主な働きは何かな？", "どれが{organ}の一部かな？",
     "メモを保存", "保存済み", "未保存の変更があります", "保存できません。ブラウザーのストレージを確認してください。",
     "学習メモ", "今日の発見や知りたいことを書いてみよう。", "レッスンを始める",
-    "学習を再開", "完了",
+    "学習を再開", "完了", "器官はどう協力するの？",
   ],
   ru: [
     "Изучай органы по системам организма.", "Пошаговые уроки", "Узнай об органе, его расположении и частях, а затем ответь на два вопроса.",
@@ -102,7 +102,7 @@ const translations = {
     "Начать тест", "Знакомство с органом", "Какова основная задача этого органа ({organ})?", "Какая структура входит в состав этого органа ({organ})?",
     "Сохранить заметку", "Сохранено", "Есть несохранённые изменения", "Не удалось сохранить. Проверь хранилище браузера.",
     "Учебные заметки", "Запиши открытие или вопрос, который хочешь задать.", "Начать урок",
-    "Продолжить урок", "Пройден",
+    "Продолжить урок", "Пройден", "Как органы работают вместе",
   ],
   id: [
     "Jelajahi organ menurut sistem tubuh.", "Pelajaran langkah demi langkah", "Kenali organ, letak dan bagiannya, lalu jawab dua pertanyaan.",
@@ -111,7 +111,7 @@ const translations = {
     "Mulai kuis", "Kenali organ", "Apa tugas utama organ ini ({organ})?", "Manakah yang merupakan bagian dari organ ini ({organ})?",
     "Simpan catatan", "Tersimpan", "Perubahan belum tersimpan", "Gagal menyimpan. Periksa penyimpanan browser.",
     "Catatan belajar", "Tulis penemuanmu hari ini atau sebuah pertanyaan.", "Mulai pelajaran",
-    "Lanjutkan pelajaran", "Selesai",
+    "Lanjutkan pelajaran", "Selesai", "Cara organ bekerja sama",
   ],
   ko: [
     "몸의 기관을 계통별로 살펴보세요.", "단계별 수업", "기관의 역할, 위치와 구조를 알아보고 두 문제를 풀어 보세요.",
@@ -120,7 +120,7 @@ const translations = {
     "퀴즈 시작", "기관 알아보기", "{organ}의 주된 역할은 무엇인가요?", "어느 것이 {organ}의 일부인가요?",
     "메모 저장", "저장됨", "저장하지 않은 변경 사항", "저장할 수 없습니다. 브라우저 저장 공간을 확인하세요.",
     "학습 메모", "오늘 발견한 것이나 궁금한 점을 적어 보세요.", "수업 시작",
-    "학습 이어서 하기", "완료",
+    "학습 이어서 하기", "완료", "기관은 어떻게 함께 일할까요?",
   ],
 } satisfies Record<string, LocaleRow>;
 

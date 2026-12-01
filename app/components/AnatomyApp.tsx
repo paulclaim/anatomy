@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import {
+  Activity,
   ArrowRight,
   BookOpen,
   Bookmark,
@@ -10,6 +11,7 @@ import {
   ChevronDown,
   CircleHelp,
   Compass,
+  Droplet,
   Eye,
   FileText,
   Globe,
@@ -22,6 +24,7 @@ import {
   Share2,
   Sparkles,
   Stethoscope,
+  Thermometer,
   UserRound,
   Utensils,
   MapPin,
@@ -80,6 +83,9 @@ const pathwayIcons = {
   circulation: Heart,
   digestion: Utensils,
   senses: Eye,
+  "kidney-filtration": Droplet,
+  "blood-sugar": Activity,
+  cooling: Thermometer,
 } as const;
 
 /**
@@ -310,22 +316,28 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} />
       ) : (
         <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
+          <section className="system-pathways" aria-labelledby="system-pathways-title">
+            <h2 id="system-pathways-title">{copy.pathwaysTitle}</h2>
+            <div className="system-feature-links">
+              {pathwayIds.map((id) => {
+                const Icon = pathwayIcons[id];
+                const pathway = getPathway(id, locale.code);
+                const progress = getPathwayProgress(id);
+                return (
+                  <button key={id} type="button" onClick={() => openPathway(id)}>
+                    <Icon size={22} aria-hidden />
+                    <span className="system-feature-copy">
+                      <strong lang={pathway.contentLang}>{pathway.title}</strong>
+                      <small lang={pathway.contentLang}>{pathway.intro}</small>
+                      {progress && <small className="system-feature-status">{progress.completed ? copy.pathwayCompleted : copy.resumePathway}</small>}
+                    </span>
+                    <ArrowRight className="study-arrow" size={17} aria-hidden />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
           <div className="system-feature-links">
-            {pathwayIds.map((id) => {
-              const Icon = pathwayIcons[id];
-              const pathway = getPathway(id, locale.code);
-              const progress = getPathwayProgress(id);
-              return (
-                <button key={id} type="button" onClick={() => openPathway(id)}>
-                  <Icon size={22} aria-hidden />
-                  <span className="system-feature-copy">
-                    <strong lang={pathway.contentLang}>{pathway.title}</strong>
-                    {progress && <small>{progress.completed ? copy.pathwayCompleted : copy.resumePathway}</small>}
-                  </span>
-                  <ArrowRight className="study-arrow" size={17} aria-hidden />
-                </button>
-              );
-            })}
             <button type="button" onClick={() => openPage("systems", { systemView: "map" })}>
               <MapPin size={22} aria-hidden /><strong>{getBodyMapCopy(locale.code).title}</strong>
               <ArrowRight className="study-arrow" size={17} aria-hidden />

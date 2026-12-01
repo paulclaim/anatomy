@@ -1,15 +1,15 @@
 import type { OrganId } from "../lib/anatomy-data";
 import type { Narration } from "../lib/narration";
 
-export const pathwayIds = ["circulation", "digestion", "senses"] as const;
+export const pathwayIds = ["circulation", "digestion", "senses", "kidney-filtration", "blood-sugar", "cooling"] as const;
 export type PathwayId = (typeof pathwayIds)[number];
 
 export function isPathwayId(value: unknown): value is PathwayId {
   return pathwayIds.some((id) => id === value);
 }
 
-export type PathwayPhase = "low" | "high" | "digest" | "supply" | "sensory" | "motor";
-export type PathwayFallbackIcon = "body" | "hand";
+export type PathwayPhase = "low" | "high" | "digest" | "supply" | "sensory" | "motor" | "blood" | "urine" | "signal" | "response";
+export type PathwayFallbackIcon = "body" | "hand" | "drop";
 
 type StopMeta = {
   organ: OrganId | null;
@@ -154,7 +154,7 @@ const pathways: Record<PathwayId, PathwaySpec> = {
         },
         {
           name: "Whole body gets fuel",
-          detail: "Processed glucose and nutrients travel in the blood to fuel cells across your body, and the liver releases stored glycogen whenever energy is needed.",
+          detail: "Glucose and other nutrients travel in the blood to cells across your body. Between meals, the liver can break down stored glycogen and release glucose into the blood.",
         },
       ],
       legend: [
@@ -185,7 +185,7 @@ const pathways: Record<PathwayId, PathwaySpec> = {
         },
         {
           name: "全身获得能量",
-          detail: "处理好的葡萄糖和养分随血液送往全身细胞提供能量；身体需要时，肝脏再释放储存的糖原。",
+          detail: "葡萄糖等养分随血液送往全身细胞。两餐之间，肝脏可以把储存的糖原分解成葡萄糖，再释放到血液中。",
         },
       ],
       legend: [
@@ -270,6 +270,228 @@ const pathways: Record<PathwayId, PathwaySpec> = {
       prompt: "当你看见桌上的水杯并伸手拿稳它时，信号是怎样接力传递的？按先后顺序点击四步。",
       tryAgain: "看看正确顺序，再试一次。",
       source: "资料来源 · 美国国家神经疾病和中风研究所",
+    },
+  },
+  "kidney-filtration": {
+    loop: false,
+    stops: [
+      { organ: "heart", phase: "blood" },
+      { organ: "kidneys", phase: "blood" },
+      { organ: "kidneys", phase: "urine" },
+      { organ: null, fallbackIcon: "drop", phase: "urine" },
+    ],
+    choices: [2, 3, 0, 1],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work",
+    en: {
+      title: "How blood flow helps your kidneys make urine",
+      intro: "Follow blood from your heart to your kidneys and see how some of its water and waste become urine.",
+      routeLabel: "From blood flow to urine formation",
+      stops: [
+        {
+          name: "Heart pumps blood",
+          detail: "The heart pumps blood into the aorta. Some of that blood travels through the renal arteries to the kidneys, carrying water, nutrients, and waste.",
+        },
+        {
+          name: "Kidneys filter blood",
+          detail: "Tiny clusters of blood vessels called glomeruli let water and small dissolved substances through. Blood cells and most proteins stay in the bloodstream.",
+        },
+        {
+          name: "Tubules take back water",
+          detail: "As the filtered fluid passes through the kidney tubules, most of its water and useful substances such as glucose return to the blood. Blood leaves the kidneys through the renal veins and flows back toward the heart.",
+        },
+        {
+          name: "Urine reaches the bladder",
+          detail: "The fluid left behind contains waste and extra water. It becomes urine and travels through tubes called ureters to the bladder, which stores it until you pee.",
+        },
+      ],
+      legend: [
+        { phase: "blood", label: "Blood flow and filtration" },
+        { phase: "urine", label: "Processing fluid to make urine" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "Start with the heart pumping blood. Which steps lead from there to urine reaching the bladder?",
+      tryAgain: "Check the order and try again.",
+      source: "Source · NIH National Institute of Diabetes and Digestive and Kidney Diseases",
+    },
+    zh: {
+      title: "心脏和肾脏怎样配合过滤血液",
+      intro: "跟着血液从心脏到肾脏，看看多余的水和废物怎样变成尿液。",
+      routeLabel: "从血液流动到尿液形成",
+      stops: [
+        {
+          name: "心脏泵出血液",
+          detail: "心脏把血液泵入主动脉，其中一部分经肾动脉流到肾脏。血液带着水、养分，也带着身体产生的废物。",
+        },
+        {
+          name: "肾小球过滤",
+          detail: "肾脏里的肾小球是一团团细小的血管。水和一些溶在水里的小分子可以滤出去，血细胞和大部分蛋白质仍留在血液里。",
+        },
+        {
+          name: "肾小管回收水分",
+          detail: "滤出的液体流过肾小管时，大部分水和葡萄糖等有用物质回到血液里。血液经肾静脉离开肾脏，流回心脏。",
+        },
+        {
+          name: "尿液流入膀胱",
+          detail: "剩下的液体含有废物和多余的水，形成尿液。尿液沿着输尿管流进膀胱，暂时存在那里，等排尿时再离开身体。",
+        },
+      ],
+      legend: [
+        { phase: "blood", label: "血液流动与过滤" },
+        { phase: "urine", label: "处理滤液并形成尿液" },
+      ],
+      quiz: "给尿液形成的步骤排序",
+      prompt: "从心脏泵出血液开始，到尿液进入膀胱，依次点击四个步骤。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · 美国国家糖尿病、消化和肾脏疾病研究所",
+    },
+  },
+  "blood-sugar": {
+    loop: false,
+    stops: [
+      { organ: null, fallbackIcon: "drop", phase: "signal" },
+      { organ: "pancreas", phase: "signal" },
+      { organ: "liver", phase: "response" },
+      { organ: null, fallbackIcon: "drop", phase: "response" },
+    ],
+    choices: [1, 3, 0, 2],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://www.ncbi.nlm.nih.gov/books/NBK279127/",
+    en: {
+      title: "How the pancreas and liver steady blood sugar",
+      intro: "Between meals, see how a message from the pancreas tells the liver to release glucose.",
+      routeLabel: "From falling blood sugar to glucose release",
+      stops: [
+        {
+          name: "Blood sugar starts to fall",
+          detail: "As less glucose enters the blood from your last meal, your cells keep using it. The amount of glucose in your blood can start to go down.",
+        },
+        {
+          name: "Pancreas releases glucagon",
+          detail: "As blood sugar falls, alpha cells in the pancreas release more of a hormone called glucagon. The blood carries this message to the liver.",
+        },
+        {
+          name: "Liver breaks down stored glycogen",
+          detail: "In response to glucagon, the liver breaks down some of its glycogen. Glycogen is the form in which the liver stores glucose for later.",
+        },
+        {
+          name: "Glucose goes back into the blood",
+          detail: "The liver releases glucose into the blood, helping keep blood sugar steady between meals. Cells around the body can use that glucose for energy.",
+        },
+      ],
+      legend: [
+        { phase: "signal", label: "Trigger and hormone signal" },
+        { phase: "response", label: "Liver response" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "Start when blood sugar begins to fall. How do the pancreas and liver help restore the supply of glucose?",
+      tryAgain: "Check the order and try again.",
+      source: "Source · Glucagon Physiology, Endotext",
+    },
+    zh: {
+      title: "胰腺和肝脏怎样稳住血糖",
+      intro: "两餐之间，看看胰腺怎样发出信号，让肝脏补充血液里的葡萄糖。",
+      routeLabel: "从血糖下降到补充葡萄糖",
+      stops: [
+        {
+          name: "血糖开始下降",
+          detail: "上一顿饭带来的葡萄糖渐渐补充得少了，身体细胞还在用它。血液里的葡萄糖，也就是血糖，就可能开始下降。",
+        },
+        {
+          name: "胰腺发出信号",
+          detail: "血糖下降时，胰腺里的阿尔法细胞会增加分泌一种叫胰高血糖素的激素。血液把这个信号带到肝脏。",
+        },
+        {
+          name: "肝脏分解糖原",
+          detail: "肝脏收到信号后，会分解一部分储存的糖原。糖原是肝脏把葡萄糖存起来备用的形式。",
+        },
+        {
+          name: "葡萄糖回到血液",
+          detail: "肝脏把葡萄糖释放到血液中，帮助维持两餐之间的血糖。全身细胞可以利用这些葡萄糖获得能量。",
+        },
+      ],
+      legend: [
+        { phase: "signal", label: "血糖变化与激素信号" },
+        { phase: "response", label: "肝脏响应" },
+      ],
+      quiz: "给血糖调节的步骤排序",
+      prompt: "从血糖开始下降出发，胰腺和肝脏怎样补充葡萄糖？依次点击四个步骤。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · Endotext《胰高血糖素生理学》",
+    },
+  },
+  cooling: {
+    loop: false,
+    stops: [
+      { organ: null, fallbackIcon: "body", phase: "signal" },
+      { organ: "brain", phase: "signal" },
+      { organ: "skin", phase: "response" },
+      { organ: null, fallbackIcon: "drop", phase: "response" },
+    ],
+    choices: [3, 1, 0, 2],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://pubmed.ncbi.nlm.nih.gov/9694408/",
+    en: {
+      title: "How the brain and skin cool you down when you run",
+      intro: "Why can your face turn red and sweaty during a run? Follow the heat from your muscles to your skin.",
+      routeLabel: "How the body sheds heat during a run",
+      stops: [
+        {
+          name: "Muscles produce heat",
+          detail: "Your leg muscles release heat as they use energy to run. Blood carries heat away from the working muscles, and your body temperature can rise.",
+        },
+        {
+          name: "Brain responds to warmth",
+          detail: "Temperature sensors send information to the hypothalamus, a part of the brain that helps control body temperature. The brain sends nerve signals that help your body shed heat.",
+        },
+        {
+          name: "Skin gets more blood and makes sweat",
+          detail: "Blood vessels in the skin widen so more warm blood reaches the surface, which can make your face look red. Sweat glands also release sweat onto the skin.",
+        },
+        {
+          name: "Evaporating sweat carries away heat",
+          detail: "As sweat changes from liquid to water vapor, it draws heat from the skin. Blood can then bring more heat from inside your body to the cooler skin.",
+        },
+      ],
+      legend: [
+        { phase: "signal", label: "Warming and temperature signals" },
+        { phase: "response", label: "Cooling response" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "Start with your muscles working during a run. What happens next, up to the point when sweat evaporates?",
+      tryAgain: "Check the order and try again.",
+      source: "Source · Temperature regulation during exercise, PubMed",
+    },
+    zh: {
+      title: "跑步时，大脑和皮肤怎样帮你降温",
+      intro: "跑步时为什么会脸红、出汗？跟着热量从腿部肌肉到达皮肤。",
+      routeLabel: "跑步时身体的散热过程",
+      stops: [
+        {
+          name: "肌肉运动产生热量",
+          detail: "跑步时，腿部肌肉消耗能量，也产生热量。流动的血液把热量带到身体其他地方，体温可能随之升高。",
+        },
+        {
+          name: "大脑收到升温信号",
+          detail: "感知温度变化的信号传到大脑的下丘脑。这里参与调节体温，会通过神经发出散热指令。",
+        },
+        {
+          name: "皮肤血流增加，汗腺出汗",
+          detail: "皮肤里的血管扩张，让更多带着热量的血液流到体表，脸可能因此变红。同时，汗腺把汗液排到皮肤表面。",
+        },
+        {
+          name: "汗液蒸发带走热量",
+          detail: "汗液变成水蒸气时，会从皮肤吸收热量。皮肤凉下来后，血液还能继续把体内的热量带到皮肤散出去。",
+        },
+      ],
+      legend: [
+        { phase: "signal", label: "升温与温度信号" },
+        { phase: "response", label: "散热反应" },
+      ],
+      quiz: "给跑步散热的步骤排序",
+      prompt: "从肌肉运动产生热量开始，到汗液蒸发，依次点击四个步骤。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · PubMed《运动中的体温调节》",
     },
   },
 };
