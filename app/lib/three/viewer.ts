@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import gsap from "gsap";
 import type { Hotspot } from "../../i18n/merge";
-import { AnatomyAssetManager, type LoadedOrgan } from "./loaders";
+import { DEFAULT_SECTION, type SectionPlane } from "../anatomy-data";
+import { AnatomyAssetManager, setSectionCut, type LoadedOrgan } from "./loaders";
 import { HotspotLayer } from "./hotspots";
 
 type ViewerCallbacks = {
@@ -24,6 +25,9 @@ const PLINTH_TOP = PLINTH_Y + 0.17;
  *  rather than an edge-on band across the background. */
 const HOME_CAMERA = { x: 0, y: 1.05, z: 8.2 };
 const HOME_TARGET = { x: 0, y: 0.02, z: 0 };
+/** Plane constant (pivot space) at which the section removes nothing: the
+ *  fitted model never reaches past ±FIT_SIZE/2 along an axis. */
+const SECTION_CLEAR = 2.1;
 
 export class AnatomyViewer {
   private renderer: THREE.WebGLRenderer;
@@ -42,10 +46,19 @@ export class AnatomyViewer {
   private clock = new THREE.Clock();
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
-  private clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  /** World-space copy of `sectionPlane`, rebuilt each frame for the renderer. */
+  private clipPlane = new THREE.Plane();
+  /** The organ's cut, in pivot space — what the data authors and hotspots use. */
+  private sectionPlane = new THREE.Plane();
+  private sectionTarget = 0;
+  private sectionHollow = false;
+  private sectionTween: gsap.core.Tween | null = null;
+  private sectionRay = new THREE.Raycaster();
   /** Writes depth only — used to resolve a fading organ to one surface. */
   private depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
   private crossSection = false;
+  /** Clipping stays on while the cut slides back out after switching off. */
+  private clipping = false;
   private isolated = false;
 
   private width = 1;
@@ -245,7 +258,7 @@ export class AnatomyViewer {
     this.assets.prefetch(url);
   }
 
-  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string) {
+  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string, section: SectionPlane = DEFAULT_SECTION) {
     const request = ++this.loadRequest;
     this.select(null);
     this.callbacks.onLoading(true, 0);
@@ -293,7 +306,14 @@ export class AnatomyViewer {
     // Anchor the dots while the organ is still invisible, then play the intro.
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
-    if (this.crossSection) this.applyClipping(true);
+    this.sectionTween?.kill();
+    this.sectionPlane.normal.fromArray(section.normal);
+    this.sectionPlane.constant = section.constant;
+    this.sectionPlane.normalize();
+    this.sectionTarget = this.sectionPlane.constant;
+    this.sectionHollow = Boolean(section.hollow);
+    if (!this.crossSection) this.sectionPlane.constant = SECTION_CLEAR;
+    this.applyClipping(this.crossSection);
 
     const glow = this.scene.getObjectByName("organ-glow") as THREE.PointLight | undefined;
     glow?.color.set(accent);
@@ -406,8 +426,17 @@ export class AnatomyViewer {
     if (now < this.busyUntil) this.dirty = true;
 
     this.positionCallout();
+    this.updateClipPlane();
     this.renderer.render(this.scene, this.camera);
   };
+
+  /** Re-expresses the pivot-space cut in world space for the renderer, so the
+   *  section turns with the organ instead of staying fixed to the screen. */
+  private updateClipPlane() {
+    if (!this.clipping || !this.organ) return;
+    this.organ.pivot.updateWorldMatrix(true, false);
+    this.clipPlane.copy(this.sectionPlane).applyMatrix4(this.organ.pivot.matrixWorld);
+  }
 
   private busy(seconds: number) {
     this.busyUntil = Math.max(this.busyUntil, performance.now() + seconds * 1000);
@@ -634,6 +663,12 @@ export class AnatomyViewer {
 
   reset() {
     this.select(null);
+    // The UI clears every tool highlight on reset, so the scene must match.
+    if (this.crossSection) this.toggleCrossSection();
+    if (this.isolated) this.toggleIsolate();
+    if (this.organ && this.materials(this.organ).some((material) => material instanceof THREE.MeshStandardMaterial && material.wireframe)) {
+      this.toggleLayers();
+    }
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -658,29 +693,74 @@ export class AnatomyViewer {
 
   toggleCrossSection() {
     this.crossSection = !this.crossSection;
-    this.applyClipping(this.crossSection);
-    gsap.fromTo(
-      this.clipPlane,
-      { constant: -1.8 },
-      {
-        constant: this.crossSection ? 0 : -1.8,
-        duration: 0.85,
-        ease: "power2.inOut",
-        onUpdate: () => (this.dirty = true),
+    const on = this.crossSection;
+    if (on) this.applyClipping(true);
+    this.sectionTween?.kill();
+    // Slide the cut in from outside the organ, or back out before clipping is
+    // released — both directions animate.
+    this.sectionTween = gsap.to(this.sectionPlane, {
+      constant: on ? this.sectionTarget : SECTION_CLEAR,
+      duration: 0.85,
+      ease: "power2.inOut",
+      onUpdate: () => (this.dirty = true),
+      onComplete: () => {
+        this.sectionTween = null;
+        if (!this.crossSection) this.applyClipping(false);
       },
-    );
+    });
     this.busy(0.95);
-    return this.crossSection;
+    return on;
   }
 
   private applyClipping(enabled: boolean) {
-    if (!this.organ) return;
+    this.clipping = enabled;
+    if (!this.organ) {
+      this.hotspots.setSection(null);
+      return;
+    }
     const planes = enabled ? [this.clipPlane] : null;
-    [...this.materials(this.organ), this.depthMaterial].forEach((material) => {
+    this.updateClipPlane();
+    this.materials(this.organ).forEach((material) => {
       material.clippingPlanes = planes;
-      material.needsUpdate = true;
+      setSectionCut(material, enabled, !this.sectionHollow);
     });
+    this.depthMaterial.clippingPlanes = planes;
+    this.depthMaterial.needsUpdate = true;
+    // After the materials: the inside test needs them double-sided.
+    this.hotspots.setSection(enabled ? this.sectionPlane : null, enabled ? this.cutAwayHotspots() : undefined);
     this.dirty = true;
+  }
+
+  /**
+   * Hotspots on the removed side are moved onto the cut face — but only if
+   * their structure actually reaches the cut there. A ray from that point into
+   * the kept half that crosses some mesh an odd number of times started inside
+   * it (parity, so inconsistent winding in the source models does not matter);
+   * anything else (a vessel cut away, a muscle in front of the thorax) is
+   * hidden. Runs once per toggle, never per frame.
+   */
+  private cutAwayHotspots() {
+    const hidden = new Set<string>();
+    if (!this.organ) return hidden;
+    const pivot = this.organ.pivot;
+    pivot.updateWorldMatrix(true, true);
+    const target = this.sectionPlane.clone();
+    target.constant = this.sectionTarget;
+    const origin = new THREE.Vector3();
+    const direction = target.normal.clone().transformDirection(pivot.matrixWorld);
+    for (const marker of this.hotspots.list) {
+      const depth = target.distanceToPoint(marker.anchor);
+      if (depth >= 0) continue;
+      origin.copy(marker.anchor).addScaledVector(target.normal, -depth);
+      pivot.localToWorld(origin);
+      this.sectionRay.set(origin, direction);
+      const crossings = new Map<THREE.Object3D, number>();
+      for (const { object } of this.sectionRay.intersectObjects(this.organ.meshes, false)) {
+        crossings.set(object, (crossings.get(object) ?? 0) + 1);
+      }
+      if (![...crossings.values()].some((count) => count % 2 === 1)) hidden.add(marker.hotspot.id);
+    }
+    return hidden;
   }
 
   toggleLayers() {
@@ -700,6 +780,7 @@ export class AnatomyViewer {
     this.disposed = true;
     this.loadRequest += 1;
     cancelAnimationFrame(this.frame);
+    this.sectionTween?.kill();
     gsap.killTweensOf(this.camera.position);
     this.controls.removeEventListener("start", this.onControlStart);
     this.controls.dispose();

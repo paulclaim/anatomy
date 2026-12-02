@@ -9,6 +9,8 @@ type Marker = {
   pulse: THREE.Sprite;
   /** The point on the mesh this marker belongs to, in pivot space. */
   anchor: THREE.Vector3;
+  /** Outward surface normal at the anchor, in pivot space. */
+  normal: THREE.Vector3;
   /** Current facing/occlusion fade, 0–1. */
   opacity: number;
   /** Hover + selection emphasis, 0–1. */
@@ -33,6 +35,9 @@ const PULSE_SECONDS = 4.5;
 const FLASH_SECONDS = 1.8;
 const FLASH_CORRECT = "#5c9e6b";
 const FLASH_WRONG = "#d1584f";
+/** How far behind the section plane a dot may sit and still be moved onto the
+ *  cut face; anything deeper belongs to a part the cut removed entirely. */
+const SECTION_REACH = 1.2;
 
 function rgba(color: THREE.Color, alpha: number) {
   const r = Math.round(color.r * 255);
@@ -134,6 +139,13 @@ export class HotspotLayer {
   private readonly projected = new THREE.Vector3();
   private readonly localCamera = new THREE.Vector3();
   private readonly lift = new THREE.Vector3();
+  private readonly cutAnchor = new THREE.Vector3();
+  private readonly cutNormal = new THREE.Vector3();
+  private readonly surfaceNormal = new THREE.Vector3();
+  /** Live reference to the viewer's pivot-space cut, or null when uncut. */
+  private section: THREE.Plane | null = null;
+  /** Dots whose structure the cut removed outright (see AnatomyViewer). */
+  private cutAway = new Set<string>();
 
   constructor() {
     this.group.name = "hotspot-layer";
@@ -149,7 +161,8 @@ export class HotspotLayer {
     const hotspots = structures.filter((spot): spot is SurfaceHotspot => spot.position !== undefined);
     if (!hotspots.length) return;
 
-    const anchors = snapToSurface(hotspots, pivot, meshes);
+    const snapped = snapToSurface(hotspots, pivot, meshes);
+    const anchors = snapped.map(({ point }) => point);
     hotspots.forEach((hotspot, index) => {
       const dot = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -185,7 +198,7 @@ export class HotspotLayer {
       pulse.renderOrder = 10;
 
       this.group.add(pulse, dot);
-      this.markers.push({ hotspot, dot, pulse, anchor: anchors[index].clone(), opacity: 0, emphasis: 0 });
+      this.markers.push({ hotspot, dot, pulse, anchor: anchors[index].clone(), normal: snapped[index].normal, opacity: 0, emphasis: 0 });
     });
 
     this.group.position.set(0, 0, 0);
@@ -203,6 +216,13 @@ export class HotspotLayer {
       material.needsUpdate = true;
     });
     this.applyScale();
+  }
+
+  /** Dots on the removed side slide onto the cut face (or hide if their part
+   *  is gone), so none are left floating where the organ used to be. */
+  setSection(plane: THREE.Plane | null, cutAway = new Set<string>()) {
+    this.section = plane;
+    this.cutAway = cutAway;
   }
 
   flash(id: string, correct: boolean) {
@@ -247,23 +267,44 @@ export class HotspotLayer {
       this.selectedAt = this.time;
     }
     const beating = this.time - this.selectedAt < PULSE_SECONDS;
+    // The cut face looks towards the removed side.
+    if (this.section) this.cutNormal.copy(this.section.normal).negate().transformDirection(this.group.matrixWorld);
 
     let settled = true;
     for (const marker of this.markers) {
+      let anchor = marker.anchor;
+      let onCut = false;
+      let removed = false;
+      const depth = this.section ? this.section.distanceToPoint(anchor) : 0;
+      if (depth < 0) {
+        removed = depth < -SECTION_REACH || this.cutAway.has(marker.hotspot.id);
+        anchor = this.cutAnchor.copy(anchor).addScaledVector(this.section!.normal, -depth);
+        onCut = true;
+      }
+
       // Float along the view ray: same pixel, more depth clearance.
-      this.lift.copy(this.localCamera).sub(marker.anchor);
+      this.lift.copy(this.localCamera).sub(anchor);
       const span = this.lift.length();
       if (span > 1e-4) this.lift.multiplyScalar(VIEW_LIFT / span);
       else this.lift.set(0, 0, 0);
-      marker.dot.position.copy(marker.anchor).add(this.lift);
+      marker.dot.position.copy(anchor).add(this.lift);
       marker.pulse.position.copy(marker.dot.position);
 
       marker.dot.getWorldPosition(this.world);
-      this.outward.copy(this.world).sub(this.center);
-      const radius = this.outward.length();
       this.toCamera.copy(camera.position).sub(this.world).normalize();
-      const facing = radius > 1e-4 ? this.outward.divideScalar(radius).dot(this.toCamera) : 1;
-      const target = THREE.MathUtils.smoothstep(facing, -0.05, 0.3);
+      let facing: number;
+      if (onCut) {
+        facing = this.cutNormal.dot(this.toCamera);
+      } else {
+        this.outward.copy(this.world).sub(this.center);
+        const radius = this.outward.length();
+        facing = radius > 1e-4 ? this.outward.divideScalar(radius).dot(this.toCamera) : 1;
+        // On long organs (the spinal cord) a dot near one end points away from
+        // the centre even when its surface faces the camera; trust the surface.
+        const surface = this.surfaceNormal.copy(marker.normal).transformDirection(this.group.matrixWorld).dot(this.toCamera);
+        facing = Math.max(facing, surface);
+      }
+      const target = removed ? 0 : THREE.MathUtils.smoothstep(facing, -0.05, 0.3);
 
       const active = marker.hotspot.id === selectedId || marker.hotspot.id === hoveredId;
       const emphasisTarget = active ? 1 : 0;
@@ -374,7 +415,7 @@ function snapToSurface(hotspots: SurfaceHotspot[], pivot: THREE.Group, meshes: T
   const targets = hotspots.map((hotspot) => new THREE.Vector3(...hotspot.position));
   const directions = targets.map((target) => target.clone().normalize());
   const tiers: (Candidate | null)[][] = hotspots.map(() => DIRECTION_CONES.map(() => null));
-  if (!meshes.length) return targets;
+  if (!meshes.length) return targets.map((point) => ({ point, normal: point.clone().normalize() }));
 
   pivot.updateWorldMatrix(true, true);
   const toPivot = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
@@ -409,11 +450,11 @@ function snapToSurface(hotspots: SurfaceHotspot[], pivot: THREE.Group, meshes: T
     }
   }
 
-  const normal = new THREE.Vector3();
   const normalMatrix = new THREE.Matrix3();
   return targets.map((target, h) => {
+    const normal = new THREE.Vector3();
     const chosen = tiers[h].find(Boolean);
-    if (!chosen) return target;
+    if (!chosen) return { point: target, normal: normal.copy(target).normalize() };
     const normals = chosen.mesh.geometry.getAttribute("normal");
     if (normals) {
       local.multiplyMatrices(toPivot, chosen.mesh.matrixWorld);
@@ -424,6 +465,6 @@ function snapToSurface(hotspots: SurfaceHotspot[], pivot: THREE.Group, meshes: T
     }
     // Lift outwards even when the nearest triangle happens to face inwards.
     if (normal.dot(chosen.point) < 0) normal.negate();
-    return chosen.point.addScaledVector(normal, SURFACE_LIFT);
+    return { point: chosen.point.addScaledVector(normal, SURFACE_LIFT), normal };
   });
 }

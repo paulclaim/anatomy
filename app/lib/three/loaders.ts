@@ -9,6 +9,47 @@ export const FIT_SIZE = 3.8;
 
 const CACHE_LIMIT = 3;
 
+type SectionState = { cut: { value: number }; side: THREE.Side };
+
+/**
+ * Lets a material paint its inside as a flat "cut" colour while the section
+ * tool is on. The models are closed shells, so through the cut you see the
+ * back faces of the far wall; filling those with one unlit, slightly darker
+ * tone of the surface reads as a solid cut face without stencil caps.
+ */
+function installSectionCut(material: THREE.Material) {
+  const state: SectionState = { cut: { value: 0 }, side: material.side };
+  material.userData.section = state;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.sectionCut = state.cut;
+    shader.fragmentShader = `uniform float sectionCut;\n${shader.fragmentShader}`.replace(
+      "#include <opaque_fragment>",
+      `#include <opaque_fragment>
+      if (sectionCut > 0.5 && !gl_FrontFacing) {
+        // The texture's top mip is its average colour: a flat cut, not the
+        // painted outer surface showing through from behind.
+        vec3 cutColor = diffuse;
+        #ifdef USE_MAP
+          cutColor *= texture2D( map, vMapUv, 12.0 ).rgb;
+        #endif
+        gl_FragColor = vec4( cutColor * 0.72, 1.0 );
+      }`,
+    );
+  };
+  material.customProgramCacheKey = () => "section-cut";
+}
+
+/** Shows (or hides) the cut face. Single-sided materials go double-sided while
+ *  cut, otherwise the far wall would be culled. Without `fill` the inside keeps
+ *  its lit inner wall — right for hollow organs such as the stomach. */
+export function setSectionCut(material: THREE.Material, enabled: boolean, fill = true) {
+  const state = material.userData.section as SectionState | undefined;
+  if (!state) return;
+  state.cut.value = enabled && fill ? 1 : 0;
+  material.side = enabled ? THREE.DoubleSide : state.side;
+  material.needsUpdate = true;
+}
+
 export type LoadedOrgan = {
   url: string;
   /** Hotspot space: the fitted model, centred on the origin, spanning FIT_SIZE. */
@@ -104,6 +145,7 @@ export class AnatomyAssetManager {
         material.depthWrite = true;
         material.depthTest = true;
         material.side = material.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide;
+        installSectionCut(material);
         if (material instanceof THREE.MeshStandardMaterial) {
           // A tighter specular lobe sparkles on any surface with normal detail;
           // holding roughness a little higher keeps highlights stable while the
@@ -172,6 +214,7 @@ export class AnatomyAssetManager {
         material.depthWrite = true;
         material.clippingPlanes = null;
         material.clipShadows = false;
+        setSectionCut(material, false);
         if (material instanceof THREE.MeshStandardMaterial) material.wireframe = false;
         material.needsUpdate = true;
       });

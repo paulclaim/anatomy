@@ -141,7 +141,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
     };
     const deadline = window.setTimeout(() => finish("error"), 30000);
     signal.addEventListener("abort", () => window.clearTimeout(deadline), { once: true });
-    void viewer.setOrgan(model, current.hotspots, current.accent).then(
+    void viewer.setOrgan(model, current.hotspots, current.accent, current.section).then(
       () => finish("ready"),
       () => finish("error"),
     );

@@ -45,8 +45,23 @@ export type OrganStructure = {
   scientificName: string;
   /** Optional open-license 3D model attribution shown in the viewer caption. */
   modelCredit?: { label: string; url: string };
+  /**
+   * Cross-section plane in hotspot (pivot) space: points where
+   * `normal · p + constant ≥ 0` stay visible. Defaults to a coronal cut that
+   * removes the front half, so the cut face looks straight at the camera.
+   */
+  section?: SectionPlane;
   hotspots: HotspotStructure[];
 };
+
+export type SectionPlane = {
+  normal: [number, number, number];
+  constant: number;
+  /** Hollow organs show their shaded inner wall instead of a solid cut fill. */
+  hollow?: boolean;
+};
+
+export const DEFAULT_SECTION: SectionPlane = { normal: [0, 0, -1], constant: 0 };
 
 export const organStructures: OrganStructure[] = [
   {
@@ -182,6 +197,7 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Gaster",
     modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/stomach-3d" },
+    section: { normal: [0, 0, -1], constant: 0, hollow: true },
     hotspots: [
       { id: "cardia", ta: "Cardia", position: [-0.28, 0.72, 0.2], color: "#ee7c6a" },
       { id: "fundus", ta: "Fundus gastricus", position: [0.85, 0.45, 0.51], color: "#f2a33b" },
@@ -197,9 +213,11 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Auris",
     modelCredit: { label: "3D · Z-Anatomy / OrganUI (CC BY-SA 4.0)", url: "https://github.com/organui/ear-3d" },
+    // Coronal through the tympanic membrane, ossicles and the middle of the cochlea.
+    section: { normal: [0, 0, -1], constant: 0.09 },
     hotspots: [
       { id: "auricle", ta: "Auricula", position: [-1.28, 0.42, 0.08], color: "#ee7c6a" },
-      { id: "tympanic-membrane", ta: "Membrana tympanica", position: [0.05, -0.1, 0.14], color: "#f2a33b" },
+      { id: "tympanic-membrane", ta: "Membrana tympanica", position: [0.05, -0.1, -0.05], color: "#f2a33b" },
       { id: "ossicles", ta: "Ossicula auditus", position: [0.1, 0.14, -0.06], color: "#6393d8" },
       { id: "cochlea", ta: "Cochlea", position: [0.47, 0.06, 0.27], color: "#d89bc4" },
     ],
@@ -212,6 +230,7 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Vesica urinaria",
     modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/bladder-3d" },
+    section: { normal: [0, 0, -1], constant: 0, hollow: true },
     hotspots: [
       { id: "apex", ta: "Apex vesicae", position: [0, 0.24, 0.65], color: "#ee7c6a" },
       { id: "body", ta: "Corpus vesicae", position: [0.55, -0.25, 0.68], color: "#f2a33b" },
@@ -242,11 +261,15 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Medulla spinalis",
     modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/spinal-cord-3d" },
+    // Near-sagittal through the cord's midline: the cord is straight side to
+    // side but curves front to back, so only this plane follows its full length.
+    // Tilted slightly so the cut face turns towards the default camera.
+    section: { normal: [-1, 0, -0.25], constant: -0.251 },
     hotspots: [
-      { id: "cervical-enlargement", ta: "Intumescentia cervicalis", position: [-0.22, 1.35, 0.01], color: "#e5b357" },
+      { id: "cervical-enlargement", ta: "Intumescentia cervicalis", position: [-0.27, 1.35, 0.01], color: "#e5b357" },
       { id: "thoracic-cord", ta: "Pars thoracica medullae spinalis", position: [-0.22, 0.45, -0.22], color: "#6898d8" },
       { id: "lumbar-enlargement", ta: "Intumescentia lumbosacralis", position: [-0.22, -0.45, -0.08], color: "#df7f67" },
-      { id: "cauda-equina", ta: "Cauda equina", position: [-0.22, -0.75, 0.03], color: "#8cb87c" },
+      { id: "cauda-equina", ta: "Cauda equina", position: [-0.27, -1.1, 0.05], color: "#8cb87c" },
     ],
   },
   {
@@ -272,6 +295,8 @@ export const organStructures: OrganStructure[] = [
     illustrated: true,
     scientificName: "Vesica biliaris",
     modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/gallbladder-3d" },
+    // The gallbladder sits in front of the ducts; cut through its own middle.
+    section: { normal: [0, 0, -1], constant: 0.4, hollow: true },
     hotspots: [
       { id: "fundus", ta: "Fundus vesicae biliaris", position: [-0.87, -0.47, 1.19], color: "#78ad69" },
       { id: "body", ta: "Corpus vesicae biliaris", position: [-0.59, -0.12, 0.95], color: "#f2a33b" },
@@ -289,7 +314,7 @@ export const organStructures: OrganStructure[] = [
     modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/skeleton-3d" },
     hotspots: [
       { id: "cranium", ta: "Cranium", position: [0, 1.77, 0.16], color: "#df9f53" },
-      { id: "ribcage", ta: "Cavea thoracis", position: [0.25, 0.99, 0.08], color: "#6393d8" },
+      { id: "ribcage", ta: "Cavea thoracis", position: [0.3, 0.99, -0.06], color: "#6393d8" },
       { id: "vertebral-column", ta: "Columna vertebralis", position: [0, 0.45, -0.17], color: "#e47b69" },
       { id: "femur", ta: "Os femoris", position: [-0.2, -0.45, -0.01], color: "#79ad6d" },
     ],
