@@ -180,12 +180,12 @@ test("long text is chunked without losing characters", () => {
   assert.ok(engine.utterances.every((item) => item.text.length <= 180));
 });
 
-test("Chinese and English children's explanations cover all 9 organs and 35 structures", async () => {
+test("Chinese and English children's explanations cover all 13 organs and 51 structures", async () => {
   for (const locale of ["zh", "en"]) {
     const { organs: content } = await import(`../app/i18n/organs/${locale}.ts`);
     const organs = buildOrgans(content);
-    assert.equal(organs.length, 9);
-    assert.equal(organs.reduce((total, organ) => total + organ.hotspots.length, 0), 35);
+    assert.equal(organs.length, 13);
+    assert.equal(organs.reduce((total, organ) => total + organ.hotspots.length, 0), 51);
     for (const organ of organs) {
       assert.ok(organ.childDescription?.length > 30, `${locale}:${organ.id}`);
       assert.ok(describeOrgan(organ, true).text.includes(organ.childDescription));

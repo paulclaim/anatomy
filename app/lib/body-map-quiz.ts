@@ -3,16 +3,23 @@ import type { OrganId } from "./anatomy-data";
 export const bodyMapPoints = {
   brain: { side: "front", x: 115, y: 37, number: 1 },
   eyeball: { side: "front", x: 150, y: 65, number: 2 },
-  lungs: { side: "front", x: 107, y: 155, number: 3 },
-  heart: { side: "front", x: 151, y: 183, number: 4 },
-  liver: { side: "front", x: 102, y: 221, number: 5 },
-  pancreas: { side: "front", x: 151, y: 230, number: 6 },
-  intestine: { side: "front", x: 128, y: 276, number: 7 },
-  kidneys: { side: "back", x: 153, y: 219, number: 8 },
-  skin: { side: "back", x: 53, y: 237, number: 9 },
+  ear: { side: "front", x: 94, y: 70, number: 3 },
+  lungs: { side: "front", x: 107, y: 155, number: 4 },
+  heart: { side: "front", x: 151, y: 183, number: 5 },
+  stomach: { side: "front", x: 162, y: 208, number: 6 },
+  liver: { side: "front", x: 102, y: 221, number: 7 },
+  pancreas: { side: "front", x: 145, y: 239, number: 8 },
+  intestine: { side: "front", x: 128, y: 276, number: 9 },
+  bladder: { side: "front", x: 130, y: 318, number: 10 },
+  spleen: { side: "back", x: 103, y: 202, number: 11 },
+  kidneys: { side: "back", x: 153, y: 219, number: 12 },
+  skin: { side: "back", x: 53, y: 237, number: 13 },
 } as const satisfies Record<OrganId, { side: "front" | "back"; x: number; y: number; number: number }>;
 
-const allQuestions: readonly OrganId[] = ["heart", "kidneys", "brain", "intestine", "lungs", "skin", "eyeball", "pancreas", "liver"];
+const allQuestions: readonly OrganId[] = [
+  "heart", "kidneys", "brain", "stomach", "ear", "spleen", "intestine",
+  "lungs", "bladder", "skin", "eyeball", "pancreas", "liver",
+];
 
 export type BodyMapQuiz = {
   questions: readonly OrganId[];

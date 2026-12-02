@@ -45,6 +45,10 @@ const simpleLocations = {
     intestine: "肠在肚子里弯弯绕绕。看看图里这么长的肠是怎样装进肚子里的。",
     pancreas: "胰腺在肚子的上半部，藏在胃的后面。看看图中它离肠有多近。",
     skin: "皮肤盖住了你的全身。看看手背，再看看图中皮肤下面藏着哪些层。",
+    stomach: "胃在肚子的左上方，藏在左边肋骨下面。看看它上方连着食管，下方通往小肠。",
+    ear: "耳朵长在脑袋左右两侧，外耳只是一部分，里面还有鼓膜和像小蜗牛一样的耳蜗。",
+    bladder: "膀胱在下腹部中间、骨盆的保护里面，像一个有弹性的小气球，用来存尿液。",
+    spleen: "脾脏躲在肚子左上方，靠近背面的肋骨下面，就在胃的旁边，负责帮血液做清洁和免疫巡逻。",
   },
   en: {
     heart: "Your heart is in the middle of your chest, a little to the left. Put a hand on your chest and see if you can feel it beat.",
@@ -56,6 +60,10 @@ const simpleLocations = {
     intestine: "The intestines wind around inside your belly. Look at how much intestine fits into that small space.",
     pancreas: "The pancreas is high in your belly, behind your stomach. Look for where it comes close to the intestine.",
     skin: "Skin covers your whole body. Look at your hand, then look at the layers hidden below the surface in the picture.",
+    stomach: "The stomach sits high on the left side of your belly, tucked just under the ribs between the esophagus and small intestine.",
+    ear: "Your ears sit on each side of your head. Look inside to find the eardrum, tiny ear bones, and the snail-shaped cochlea.",
+    bladder: "The bladder rests low in your pelvis at the front of your lower belly, tucked behind the pelvic bones.",
+    spleen: "The spleen hides high on the left side of your belly under the ribs, near your back and right beside the stomach.",
   },
 } satisfies Record<string, Record<OrganId, string>>;
 
@@ -79,11 +87,15 @@ const simpleFunctions = {
     heart: "把血液送到全身", brain: "帮助我们思考、记忆和行动", lungs: "让血液获得氧气，排出二氧化碳",
     liver: "处理营养，制造帮助消化的胆汁", kidneys: "过滤血液，产生尿液", eyeball: "接收光线，让我们看见东西",
     intestine: "消化食物，吸收营养", pancreas: "产生消化酶，并帮助调节血糖", skin: "保护身体，感受触摸",
+    stomach: "储存并搅拌食物，初步消化蛋白质", ear: "接收声音并帮助保持身体平衡",
+    bladder: "暂时储存尿液并控制排出", spleen: "过滤衰老红细胞并支持身体免疫",
   },
   en: {
     heart: "Pump blood around the body", brain: "Help us think, remember, and move", lungs: "Bring oxygen into the blood and remove carbon dioxide",
     liver: "Process nutrients and make bile", kidneys: "Filter blood and make urine", eyeball: "Take in light so we can see",
     intestine: "Digest food and absorb nutrients", pancreas: "Make digestive juices and help control blood sugar", skin: "Protect the body and sense touch",
+    stomach: "Hold and churn food while breaking down proteins", ear: "Capture sound waves and help keep your balance",
+    bladder: "Store urine safely until it leaves the body", spleen: "Filter old red blood cells and support immune defense",
   },
 } satisfies Record<string, Record<OrganId, string>>;
 

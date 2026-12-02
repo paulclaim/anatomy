@@ -278,7 +278,7 @@ const pathways: Record<PathwayId, PathwaySpec> = {
       { organ: "heart", phase: "blood" },
       { organ: "kidneys", phase: "blood" },
       { organ: "kidneys", phase: "urine" },
-      { organ: null, fallbackIcon: "drop", phase: "urine" },
+      { organ: "bladder", phase: "urine" },
     ],
     choices: [2, 3, 0, 1],
     order: [0, 1, 2, 3],

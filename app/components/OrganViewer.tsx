@@ -426,6 +426,11 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
       {!twoDimensional && !quizActive && <div className="view-caption">
         <span>{t.viewer.caption}</span>
         <strong>{organ.scientificName}</strong>
+        {organ.modelCredit && (
+          <a className="view-credit" href={organ.modelCredit.url} target="_blank" rel="noreferrer">
+            {organ.modelCredit.label}
+          </a>
+        )}
       </div>}
     </section>
   );

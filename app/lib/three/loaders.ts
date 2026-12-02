@@ -103,7 +103,7 @@ export class AnatomyAssetManager {
         material.opacity = 1;
         material.depthWrite = true;
         material.depthTest = true;
-        material.side = THREE.FrontSide;
+        material.side = material.side === THREE.DoubleSide ? THREE.DoubleSide : THREE.FrontSide;
         if (material instanceof THREE.MeshStandardMaterial) {
           // A tighter specular lobe sparkles on any surface with normal detail;
           // holding roughness a little higher keeps highlights stable while the

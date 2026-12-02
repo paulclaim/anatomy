@@ -344,8 +344,10 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .switch i { display: block; width: 13px; height: 13px; border-radius: 50%; background: white; box-shadow: 0 1px 4px rgba(0,0,0,.17); }
 .switch.on { background: #70a9cb; }
 .switch.on i { margin-inline-start: 12px; }
-.view-caption { position: absolute; inset-inline-start: 98px; bottom: 17px; display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
+.view-caption { position: absolute; inset-inline-start: 98px; bottom: 17px; max-width: calc(100% - 260px); display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
 .view-caption strong { color: var(--ink); font: 500 13px var(--font-serif), serif; text-transform: none; letter-spacing: 0; }
+.view-credit { font-size: 10px; line-height: 1.3; text-transform: none; letter-spacing: 0; color: var(--muted); text-decoration: none; opacity: .88; }
+.view-credit:hover { text-decoration: underline; color: var(--ink); }
 
 .model-loader {
   position: absolute; inset: auto 12px 12px; z-index: 6; display: flex; gap: 8px;
@@ -598,7 +600,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .tool-button:nth-last-child(1) { border: 0; border-radius: 12px; }
   .tool-button span { display: none; }
   .auto-rotate { bottom: 82px; right: 10px; }
-  .view-caption { left: 12px; bottom: 84px; }
+  .view-caption { left: 12px; bottom: 84px; max-width: calc(100% - 170px); }
   .tip-note { width: 130px; min-height: 113px; padding: 11px; }
   .tip-note p { font-size: 12px; }
   .callout-body { width: 148px; top: -26px; }
