@@ -423,7 +423,7 @@ const pathways: Record<PathwayId, PathwaySpec> = {
   cooling: {
     loop: false,
     stops: [
-      { organ: null, fallbackIcon: "body", phase: "signal" },
+      { organ: "muscles", phase: "signal" },
       { organ: "brain", phase: "signal" },
       { organ: "skin", phase: "response" },
       { organ: null, fallbackIcon: "drop", phase: "response" },

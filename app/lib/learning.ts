@@ -49,6 +49,11 @@ const simpleLocations = {
     ear: "耳朵长在脑袋左右两侧，外耳只是一部分，里面还有鼓膜和像小蜗牛一样的耳蜗。",
     bladder: "膀胱在下腹部中间、骨盆的保护里面，像一个有弹性的小气球，用来存尿液。",
     spleen: "脾脏躲在肚子左上方，靠近背面的肋骨下面，就在胃的旁边，负责帮血液做清洁和免疫巡逻。",
+    "spinal-cord": "脊髓藏在脊柱骨头保护的椎管里面，从大脑一路向下延伸到腰背，是身体传递神经信号的超级主干道。",
+    thyroid: "甲状腺贴在脖子正前方、喉结下面的气管两侧，像一只张开翅膀保护气道的小蝴蝶。",
+    gallbladder: "胆囊像一颗小小的高尔夫球或梨子，安静地窝在右侧肝脏下面的胆囊窝里，帮身体存放胆汁。",
+    skeleton: "骨骼遍布头颅、胸廓、脊柱、骨盆和四肢的深处，206 块骨头连在一起，搭出人体的坚固支架。",
+    muscles: "肌肉覆盖在全身骨骼外面并附着在骨头上，从胸部、手臂、腹部到大腿，一收一放带动身体各种动作。",
   },
   en: {
     heart: "Your heart is in the middle of your chest, a little to the left. Put a hand on your chest and see if you can feel it beat.",
@@ -64,6 +69,11 @@ const simpleLocations = {
     ear: "Your ears sit on each side of your head. Look inside to find the eardrum, tiny ear bones, and the snail-shaped cochlea.",
     bladder: "The bladder rests low in your pelvis at the front of your lower belly, tucked behind the pelvic bones.",
     spleen: "The spleen hides high on the left side of your belly under the ribs, near your back and right beside the stomach.",
+    "spinal-cord": "The spinal cord runs down inside the bony tunnel of your spine, from the base of your brain to your lower back.",
+    thyroid: "The thyroid sits right at the front of your lower neck, hugging the windpipe just below your voice box.",
+    gallbladder: "The gallbladder is a small pear-shaped pouch tucked neatly underneath the right side of your liver.",
+    skeleton: "Your skeleton forms the sturdy inner frame under your skin—from your skull and ribcage down to your legs and feet.",
+    muscles: "Your muscles wrap over your bones all around your body, in your chest, arms, belly, and legs, pulling to make you move.",
   },
 } satisfies Record<string, Record<OrganId, string>>;
 
@@ -89,6 +99,11 @@ const simpleFunctions = {
     intestine: "消化食物，吸收营养", pancreas: "产生消化酶，并帮助调节血糖", skin: "保护身体，感受触摸",
     stomach: "储存并搅拌食物，初步消化蛋白质", ear: "接收声音并帮助保持身体平衡",
     bladder: "暂时储存尿液并控制排出", spleen: "过滤衰老红细胞并支持身体免疫",
+    "spinal-cord": "在大脑与全身之间高速传递神经信号并负责快速反射",
+    thyroid: "分泌甲状腺激素，调节新陈代谢、体温与生长发育",
+    gallbladder: "储存并浓缩肝脏分泌的胆汁，帮助消化油脂",
+    skeleton: "支撑身体形态、保护内部脏器并参与造血",
+    muscles: "通过收缩牵拉骨骼产生动作，并维持姿势与体温",
   },
   en: {
     heart: "Pump blood around the body", brain: "Help us think, remember, and move", lungs: "Bring oxygen into the blood and remove carbon dioxide",
@@ -96,6 +111,11 @@ const simpleFunctions = {
     intestine: "Digest food and absorb nutrients", pancreas: "Make digestive juices and help control blood sugar", skin: "Protect the body and sense touch",
     stomach: "Hold and churn food while breaking down proteins", ear: "Capture sound waves and help keep your balance",
     bladder: "Store urine safely until it leaves the body", spleen: "Filter old red blood cells and support immune defense",
+    "spinal-cord": "Relay nerve signals between brain and body and drive quick reflexes",
+    thyroid: "Make hormones that pace energy use, warmth, and growth",
+    gallbladder: "Store and concentrate bile to help break down fats",
+    skeleton: "Support the body, protect organs, and make new blood cells",
+    muscles: "Contract to move bones, hold posture, and generate heat",
   },
 } satisfies Record<string, Record<OrganId, string>>;
 

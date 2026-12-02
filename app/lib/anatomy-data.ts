@@ -16,7 +16,12 @@ export type OrganId =
   | "stomach"
   | "ear"
   | "bladder"
-  | "spleen";
+  | "spleen"
+  | "spinal-cord"
+  | "thyroid"
+  | "gallbladder"
+  | "skeleton"
+  | "muscles";
 
 export type HotspotStructure = {
   id: string;
@@ -229,6 +234,81 @@ export const organStructures: OrganStructure[] = [
       { id: "pulp", ta: "Pulpa splenica", position: [1.25, 0.38, 0.22], color: "#d89bc4" },
     ],
   },
+  {
+    id: "spinal-cord",
+    model: "/models/spinal-cord.glb",
+    icon: "║",
+    accent: "#c9964c",
+    illustrated: true,
+    scientificName: "Medulla spinalis",
+    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/spinal-cord-3d" },
+    hotspots: [
+      { id: "cervical-enlargement", ta: "Intumescentia cervicalis", position: [-0.22, 1.35, 0.01], color: "#e5b357" },
+      { id: "thoracic-cord", ta: "Pars thoracica medullae spinalis", position: [-0.22, 0.45, -0.22], color: "#6898d8" },
+      { id: "lumbar-enlargement", ta: "Intumescentia lumbosacralis", position: [-0.22, -0.45, -0.08], color: "#df7f67" },
+      { id: "cauda-equina", ta: "Cauda equina", position: [-0.22, -0.75, 0.03], color: "#8cb87c" },
+    ],
+  },
+  {
+    id: "thyroid",
+    model: "/models/thyroid.glb",
+    icon: "⋈",
+    accent: "#c97a76",
+    illustrated: true,
+    scientificName: "Glandula thyroidea",
+    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/thyroid-3d" },
+    hotspots: [
+      { id: "isthmus", ta: "Isthmus glandulae thyroideae", position: [0, 0.56, 0.32], color: "#ee7c6a" },
+      { id: "right-lobe", ta: "Lobus dexter glandulae thyroideae", position: [-0.32, 0.96, 0.18], color: "#6393d8" },
+      { id: "left-lobe", ta: "Lobus sinister glandulae thyroideae", position: [0.32, 0.98, 0.18], color: "#f2a33b" },
+      { id: "parathyroid", ta: "Glandulae parathyroideae", position: [0.41, 1.3, -0.19], color: "#d89bc4" },
+    ],
+  },
+  {
+    id: "gallbladder",
+    model: "/models/gallbladder.glb",
+    icon: "◈",
+    accent: "#6c975e",
+    illustrated: true,
+    scientificName: "Vesica biliaris",
+    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/gallbladder-3d" },
+    hotspots: [
+      { id: "fundus", ta: "Fundus vesicae biliaris", position: [-0.87, -0.47, 1.19], color: "#78ad69" },
+      { id: "body", ta: "Corpus vesicae biliaris", position: [-0.59, -0.12, 0.95], color: "#f2a33b" },
+      { id: "neck", ta: "Collum vesicae biliaris", position: [0.06, 0.46, -0.24], color: "#6393d8" },
+      { id: "common-bile-duct", ta: "Ductus choledochus", position: [-0.06, -0.76, -1.03], color: "#e47b69" },
+    ],
+  },
+  {
+    id: "skeleton",
+    model: "/models/skeleton.glb",
+    icon: "❖",
+    accent: "#b59d79",
+    illustrated: true,
+    scientificName: "Systema skeletale",
+    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/skeleton-3d" },
+    hotspots: [
+      { id: "cranium", ta: "Cranium", position: [0, 1.77, 0.16], color: "#df9f53" },
+      { id: "ribcage", ta: "Cavea thoracis", position: [0.25, 0.99, 0.08], color: "#6393d8" },
+      { id: "vertebral-column", ta: "Columna vertebralis", position: [0, 0.45, -0.17], color: "#e47b69" },
+      { id: "femur", ta: "Os femoris", position: [-0.2, -0.45, -0.01], color: "#79ad6d" },
+    ],
+  },
+  {
+    id: "muscles",
+    model: "/models/muscles.glb",
+    icon: "≋",
+    accent: "#b65a52",
+    illustrated: true,
+    scientificName: "Systema musculare",
+    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/muscles-3d" },
+    hotspots: [
+      { id: "pectoralis-major", ta: "Musculus pectoralis major", position: [0.21, 0.97, 0.25], color: "#ee7c6a" },
+      { id: "biceps-brachii", ta: "Musculus biceps brachii", position: [-0.42, 0.84, 0.02], color: "#f2a33b" },
+      { id: "rectus-abdominis", ta: "Musculus rectus abdominis", position: [0.08, 0.54, 0.24], color: "#6393d8" },
+      { id: "quadriceps", ta: "Musculus quadriceps femoris", position: [0.24, -0.48, 0.13], color: "#7ab06f" },
+    ],
+  },
 ];
 
 export const organIds = organStructures.map((organ) => organ.id);
@@ -251,4 +331,9 @@ export const comparisonReference = {
   ear: "eyeball",
   bladder: "kidneys",
   spleen: "liver",
+  "spinal-cord": "brain",
+  thyroid: "pancreas",
+  gallbladder: "liver",
+  skeleton: "muscles",
+  muscles: "skeleton",
 } as const satisfies Record<OrganId, OrganId>;
