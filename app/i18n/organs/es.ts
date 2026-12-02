@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Retirar la mano de una taza caliente ocurre por un arco reflejo espinal antes de que el cerebro procese el dolor.",
     tissue: "Sustancia gris central y tractos blancos",
     comparison: "Médula espinal y cerebro",
-    conditions: ["Lesión medular", "Compresión por hernia discal", "Mielitis transversa", "Estenosis espinal", "Siringomielia", "Esclerosis lateral amiotrófica", "Síndrome de Guillain-Barré", "Síndrome de cola de caballo"],
+    conditions: ["Lesión medular", "Compresión por hernia discal", "Mielitis transversa", "Estenosis espinal", "Siringomielia", "Esclerosis lateral amiotrófica", "Tumor medular", "Síndrome de cola de caballo"],
     hotspots: {
       "cervical-enlargement": { label: "Ensanchamiento cervical", detail: "Centro nervioso para hombros y manos" },
       "thoracic-cord": { label: "Médula torácica", detail: "Transmite señales del tronco y el tórax" },

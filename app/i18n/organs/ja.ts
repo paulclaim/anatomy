@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "熱いコップに触れて思わず手を引っ込める反射は、脳が痛みを感じる前に脊髄が指令を出しています。",
     tissue: "中心の灰白質と周囲の白質神経路",
     comparison: "脊髄と脳",
-    conditions: ["脊髄損傷", "椎間板ヘルニアによる圧迫", "横断性脊髄炎", "脊柱管狭窄症", "脊髄空洞症", "筋萎縮性側索硬化症", "ギラン・バレー症候群", "馬尾症候群"],
+    conditions: ["脊髄損傷", "椎間板ヘルニアによる圧迫", "横断性脊髄炎", "脊柱管狭窄症", "脊髄空洞症", "筋萎縮性側索硬化症", "脊髄腫瘍", "馬尾症候群"],
     hotspots: {
       "cervical-enlargement": { label: "頸膨大", detail: "肩・腕・手指へ広がる神経が集まる太い部分" },
       "thoracic-cord": { label: "胸髄", detail: "体幹や胸腹部の筋肉・自律神経を担う" },

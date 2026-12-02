@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Retirer sa main d’un objet brûlant passe par un réflexe médullaire avant même la sensation consciente.",
     tissue: "Substance grise et faisceaux blancs",
     comparison: "Moelle épinière et cerveau",
-    conditions: ["Lésion médullaire", "Compression discale", "Myélite transverse", "Sténose rachidienne", "Syringomyélie", "SLA", "Syndrome de Guillain-Barré", "Syndrome de la queue de cheval"],
+    conditions: ["Lésion médullaire", "Compression discale", "Myélite transverse", "Sténose rachidienne", "Syringomyélie", "SLA", "Tumeur médullaire", "Syndrome de la queue de cheval"],
     hotspots: {
       "cervical-enlargement": { label: "Renflement cervical", detail: "Zone élargie dédiée aux bras et aux mains" },
       "thoracic-cord": { label: "Moelle thoracique", detail: "Pilote les muscles du tronc et du thorax" },

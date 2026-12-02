@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Puxar a mão de algo quente ocorre por um reflexo espinal antes mesmo de o cérebro processar a dor.",
     tissue: "Substância cinzenta e tratos brancos",
     comparison: "Medula espinal e cérebro",
-    conditions: ["Lesão medular", "Compressão por hérnia de disco", "Mielite transversa", "Estenose espinal", "Siringomielia", "ELA", "Síndrome de Guillain-Barré", "Síndrome da cauda equina"],
+    conditions: ["Lesão medular", "Compressão por hérnia de disco", "Mielite transversa", "Estenose espinal", "Siringomielia", "ELA", "Tumor medular", "Síndrome da cauda equina"],
     hotspots: {
       "cervical-enlargement": { label: "Intumescência cervical", detail: "Região espessa que supre ombros e mãos" },
       "thoracic-cord": { label: "Medula torácica", detail: "Coordena músculos do tronco e do tórax" },

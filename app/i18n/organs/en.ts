@@ -328,7 +328,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Pulling your hand from a hot mug happens through a spinal reflex loop before your brain even finishes feeling the heat.",
     tissue: "Central gray matter and white tracts",
     comparison: "Spinal cord vs. brain",
-    conditions: ["Spinal cord injury", "Herniated disc compression", "Transverse myelitis", "Spinal stenosis", "Syringomyelia", "ALS", "Guillain-Barre syndrome", "Cauda equina syndrome"],
+    conditions: ["Spinal cord injury", "Herniated disc compression", "Transverse myelitis", "Spinal stenosis", "Syringomyelia", "ALS", "Spinal cord tumor", "Cauda equina syndrome"],
     hotspots: {
       "cervical-enlargement": { label: "Cervical Enlargement", detail: "Widened region serving the arms and hands", childDetail: "The cervical enlargement is a thicker neck section packed with extra nerves for your shoulders, arms, and nimble fingers." },
       "thoracic-cord": { label: "Thoracic Cord", detail: "Controls trunk muscles and organ signals", childDetail: "The thoracic section travels behind your ribcage, carrying signals for your chest, back, belly, and breathing muscles." },

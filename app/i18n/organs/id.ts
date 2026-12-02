@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Menarik tangan dari benda panas terjadi lewat refleks sumsum bahkan sebelum otak sempat memproses rasa sakit.",
     tissue: "Substansi abu-abu pusat dan traktus putih",
     comparison: "Sumsum tulang belakang dan otak",
-    conditions: ["Cedera sumsum tulang belakang", "Kompresi hernia diskus", "Mielitis transversa", "Stenosis spinal", "Siringomielia", "ALS", "Sindrom Guillain-Barré", "Sindrom cauda equina"],
+    conditions: ["Cedera sumsum tulang belakang", "Kompresi hernia diskus", "Mielitis transversa", "Stenosis spinal", "Siringomielia", "ALS", "Tumor sumsum tulang belakang", "Sindrom cauda equina"],
     hotspots: {
       "cervical-enlargement": { label: "Pembesaran servikal", detail: "Pusat saraf untuk bahu, lengan, dan tangan" },
       "thoracic-cord": { label: "Segmen torakal", detail: "Mengatur sinyal batang tubuh dan dada" },

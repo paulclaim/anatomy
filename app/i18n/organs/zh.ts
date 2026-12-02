@@ -328,7 +328,7 @@ export const organs: OrganContentDictionary = {
     funFact: "碰到滚烫杯子时的缩手反射由脊髓直接下令完成，信号同时再上报给大脑让你感到疼。",
     tissue: "灰质神经元胞体与白质神经束",
     comparison: "脊髓与脑",
-    conditions: ["脊髓损伤", "椎间盘压迫脊髓", "脊髓炎", "椎管狭窄", "脊髓空洞症", "肌萎缩侧索硬化", "格林巴利综合征", "马尾综合征"],
+    conditions: ["脊髓损伤", "椎间盘压迫脊髓", "脊髓炎", "椎管狭窄", "脊髓空洞症", "肌萎缩侧索硬化", "脊髓肿瘤", "马尾综合征"],
     hotspots: {
       "cervical-enlargement": { label: "颈膨大", detail: "汇聚通往上肢臂丛的神经纤维", childDetail: "颈膨大是脊髓上半段稍微加粗的地方，负责把信号送往肩膀、手臂和灵活的手指。" },
       "thoracic-cord": { label: "胸段脊髓", detail: "控制躯干肌肉与胸腹自主神经", childDetail: "胸段脊髓顺着背部向下走，照顾胸口和肚子的肌肉以及心跳、呼吸等自动调节信号。" },

@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "뜨거운 컵을 만졌을 때 손을 먼저 빼는 반응은 뇌가 통증을 느끼기 전 척수 반사로 일어납니다.",
     tissue: "중심 회색질과 주변 백색질 신경로",
     comparison: "척수와 뇌",
-    conditions: ["척수 손상", "추간판 탈출 압박", "횡단척수염", "척추관 협착증", "척수공동증", "루게릭병", "길랭-바레 증후군", "마미증후군"],
+    conditions: ["척수 손상", "추간판 탈출 압박", "횡단척수염", "척추관 협착증", "척수공동증", "루게릭병", "척수 종양", "마미증후군"],
     hotspots: {
       "cervical-enlargement": { label: "목팽대", detail: "어깨·팔·손가락 신경이 모이는 굵은 부위" },
       "thoracic-cord": { label: "가슴척수", detail: "몸통과 흉복부 근육 및 자율신호 전달" },

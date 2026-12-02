@@ -314,7 +314,7 @@ export const organs: OrganContentDictionary = {
     funFact: "Das Wegziehen der Hand von etwas Heißem geschieht per Rückenmarksreflex, noch bevor das Gehirn den Schmerz merkt.",
     tissue: "Zentrale graue Substanz und weiße Bahnen",
     comparison: "Rückenmark und Gehirn",
-    conditions: ["Rückenmarksverletzung", "Bandscheibenvorfall-Kompression", "Transverse Myelitis", "Spinalkanalstenose", "Syringomyelie", "ALS", "Guillain-Barré-Syndrom", "Kauda-Syndrom"],
+    conditions: ["Rückenmarksverletzung", "Bandscheibenvorfall-Kompression", "Transverse Myelitis", "Spinalkanalstenose", "Syringomyelie", "ALS", "Rückenmarkstumor", "Kauda-Syndrom"],
     hotspots: {
       "cervical-enlargement": { label: "Halsanschwellung", detail: "Nervenknoten für Arme und Hände" },
       "thoracic-cord": { label: "Brustmark", detail: "Leitet Signale für Rumpf und Brustkorb" },
