@@ -5,7 +5,7 @@ import { structureById, type OrganId } from "./anatomy-data";
 
 export type ReviewItem = { organId: OrganId; structureId: string; due: number };
 
-const key = "anatomy-structure-review-v1";
+export const structureReviewStorageKey = "anatomy-structure-review-v1";
 const change = "anatomy-structure-review-changed";
 let unsaved: string | null = null;
 
@@ -36,6 +36,7 @@ export function parseReviews(raw: string | null): ReviewItem[] {
 
 export function updateReviews(items: ReviewItem[], organId: OrganId, structureId: string, correct: boolean, review: boolean, now: Date) {
   const existing = items.find((item) => item.organId === organId && item.structureId === structureId);
+  if (review && existing && existing.due > startOfReviewDay(now)) return items;
   if ((correct && (!review || !existing)) || (!correct && !review && existing)) return items;
   const remaining = items.filter((item) => item !== existing);
   if (correct) return remaining;
@@ -44,13 +45,16 @@ export function updateReviews(items: ReviewItem[], organId: OrganId, structureId
 
 function snapshot() {
   if (unsaved !== null) return unsaved;
-  try { return localStorage.getItem(key); }
+  try { return localStorage.getItem(structureReviewStorageKey); }
   catch { return null; }
 }
 
 function subscribe(notify: () => void) {
   function onStorage(event: StorageEvent) {
-    if (event.key === key || event.key === null) notify();
+    if (event.key === structureReviewStorageKey || event.key === null) {
+      unsaved = null;
+      notify();
+    }
   }
   window.addEventListener(change, notify);
   window.addEventListener("storage", onStorage);
@@ -70,7 +74,7 @@ export function recordStructureAnswer(organId: OrganId, structureId: string, cor
   if (before === after) return;
   const raw = JSON.stringify(after);
   try {
-    localStorage.setItem(key, raw);
+    localStorage.setItem(structureReviewStorageKey, raw);
     unsaved = null;
   } catch {
     unsaved = raw;

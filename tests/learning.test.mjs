@@ -108,6 +108,28 @@ test("the pupil experiment deep link belongs to the eye lesson only", () => {
   }
 });
 
+test("the elbow activity opens only in Systems and dragging respects the elbow range", async () => {
+  const { elbowDiagram, elbowDragAngle, elbowGripPoint, elbowPointerAngle, moveElbowFlexion } = await import("../app/lib/elbow-motion.ts");
+  assert.equal(readStudyLocation("?view=systems&system=elbow-motion").systemView, "elbow-motion");
+  assert.equal(readStudyLocation("?view=lessons&system=elbow-motion").systemView, null);
+  const { x, y } = elbowDiagram.joint;
+  assert.equal(elbowDragAngle(x, y + 30), 0);
+  assert.equal(elbowDragAngle(x + 30, y), 90);
+  assert.equal(elbowPointerAngle(x + 3, y + 4), null);
+  assert.equal(elbowPointerAngle(x, y + 30), 0);
+  assert.equal(elbowPointerAngle(x + 30, y), 90);
+  assert.deepEqual(elbowGripPoint(0), { x: x + 13, y: y + 132 });
+  assert.deepEqual(
+    { x: Math.round(elbowGripPoint(90).x), y: Math.round(elbowGripPoint(90).y) },
+    { x: x + 132, y: y - 13 },
+  );
+  assert.equal(moveElbowFlexion(10, 25, 50), 35);
+  assert.equal(moveElbowFlexion(15, 25, -10), 0);
+  assert.equal(moveElbowFlexion(100, 85, 140), elbowDiagram.maxFlexion);
+  assert.equal(moveElbowFlexion(125, 179, -179), elbowDiagram.maxFlexion);
+  assert.equal(moveElbowFlexion(125, -179, 179), 123);
+});
+
 test("lung atlas links open the requested layer and ignore unrelated layer parameters", async () => {
   const { lungAtlasLayers } = await import("../app/lib/lung-atlas.ts");
   for (const layer of lungAtlasLayers) {
@@ -172,10 +194,38 @@ test("structure mistakes are queued once for the next local day and cleared by a
   assert.deepEqual(missed, [{ organId: "heart", structureId: "mitral", due: new Date(2026, 11, 2).getTime() }]);
   assert.ok(missed[0].due > startOfReviewDay(night));
   assert.equal(updateReviews(missed, "heart", "mitral", false, false, morning), missed);
+  assert.equal(updateReviews(missed, "heart", "mitral", true, true, night), missed);
   assert.equal(updateReviews(missed, "heart", "mitral", true, false, morning), missed);
   assert.equal(updateReviews(missed, "heart", "mitral", false, true, morning)[0].due, startOfReviewDay(morning, 1));
   assert.deepEqual(updateReviews(missed, "heart", "mitral", true, true, morning), []);
   assert.deepEqual(parseReviews(JSON.stringify([...missed, ...missed, { ...missed[0], organId: "lungs" }])), missed);
+});
+
+test("map and pathway mistakes stay queued until their scheduled review is answered correctly", async () => {
+  const { parsePracticeReviews, updatePracticeReviews } = await import("../app/lib/practice-review.ts");
+  const { startOfReviewDay } = await import("../app/lib/structure-review.ts");
+  const now = new Date(2026, 11, 1, 18);
+  const nextDay = new Date(2026, 11, 2, 8);
+  const map = { kind: "map", id: "kidneys" };
+  const pathway = { kind: "pathway", id: "digestion" };
+  const queued = updatePracticeReviews(updatePracticeReviews([], map, false, false, now), pathway, false, false, now);
+  assert.deepEqual(queued, [map, pathway].map((item) => ({ ...item, due: startOfReviewDay(nextDay) })));
+  assert.equal(updatePracticeReviews(queued, map, false, false, nextDay), queued);
+  assert.equal(updatePracticeReviews(queued, map, true, false, nextDay), queued);
+  assert.equal(updatePracticeReviews(queued, map, true, true, now), queued);
+  assert.deepEqual(updatePracticeReviews(queued, pathway, true, true, nextDay), [queued[0]]);
+  assert.deepEqual(updatePracticeReviews(queued, map, false, true, nextDay), [queued[1], { ...map, due: startOfReviewDay(nextDay, 1) }]);
+  assert.deepEqual(parsePracticeReviews(JSON.stringify([...queued, ...queued, { ...map, id: "bad", due: 3 }, { ...pathway, due: Number.MAX_VALUE }])), queued);
+});
+
+test("today’s review mixes available question types and shows at most five due items", async () => {
+  const { pickDailyReviews } = await import("../app/lib/practice-review.ts");
+  const structures = Array.from({ length: 6 }, (_, i) => ({ kind: "structure", organId: "heart", structureId: String(i), due: 9 }));
+  const map = { kind: "map", id: "kidneys", due: 10 };
+  const pathway = { kind: "pathway", id: "digestion", due: 10 };
+  const future = { kind: "map", id: "lungs", due: 11 };
+  assert.deepEqual(pickDailyReviews([...structures, map, pathway, future], 10), [structures[0], map, pathway, structures[1], structures[2]]);
+  assert.deepEqual(pickDailyReviews([future], 10), []);
 });
 
 test("review and system routes reopen only known structures and activities", async () => {
@@ -188,6 +238,10 @@ test("review and system routes reopen only known structures and activities", asy
   }
   assert.equal(readStudyLocation("?view=systems&system=map").systemView, "map");
   assert.equal(readStudyLocation("?view=systems&system=unsupported").systemView, null);
+  assert.equal(readStudyLocation("?view=systems&system=map&review=kidneys").mapReviewId, "kidneys");
+  assert.equal(readStudyLocation("?view=systems&system=map&review=unknown").mapReviewId, null);
+  assert.equal(readStudyLocation("?view=systems&system=digestion&review=order").pathwayReview, true);
+  assert.equal(readStudyLocation("?view=systems&system=lung-atlas&review=order").pathwayReview, false);
 });
 
 test("all system pathway lessons have valid organ links, orderings, and matching narration languages", async () => {
@@ -228,11 +282,19 @@ test("all system pathway lessons have valid organ links, orderings, and matching
       const quizAudio = pathwayQuizNarration(id, locale);
       const correctAudio = pathwayFeedbackNarration(id, locale, true);
       const wrongAudio = pathwayFeedbackNarration(id, locale, false);
+      const reviewWrongAudio = pathwayFeedbackNarration(id, locale, false, true);
       assert.equal(quizAudio.lang, expectedLang);
       assert.equal(correctAudio.lang, expectedLang);
       assert.equal(wrongAudio.lang, expectedLang);
+      assert.equal(reviewWrongAudio.lang, expectedLang);
       assert.ok(quizAudio.text.includes(pathway.prompt));
-      for (const stop of pathway.stops) assert.ok(wrongAudio.text.includes(stop.name));
+      assert.ok(wrongAudio.text.includes(pathway.tryAgain));
+      assert.ok(!reviewWrongAudio.text.includes("再试一次") && !reviewWrongAudio.text.includes("try again"));
+      assert.ok(reviewWrongAudio.text.includes(pathway.correctOrder));
+      for (const stop of pathway.stops) {
+        assert.ok(wrongAudio.text.includes(stop.name));
+        assert.ok(reviewWrongAudio.text.includes(stop.name));
+      }
     }
   }
 });

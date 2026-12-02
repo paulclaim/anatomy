@@ -201,10 +201,14 @@ export function StructureQuiz({
             )}
           </div>
           <button ref={nextButton} className="quiz-next" type="button" onClick={() => {
+            if (reviewId) {
+              onExit();
+              return;
+            }
             answerLocked.current = false;
             setAnswer(null);
             setStep((value) => value + 1);
-          }}>{step + 1 === order.length ? t.narration.finish : t.narration.next}</button>
+          }}>{reviewId ? t.nav.lessons : step + 1 === order.length ? t.narration.finish : t.narration.next}</button>
         </div>
       )}
 

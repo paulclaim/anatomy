@@ -1,28 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CircleHelp, LocateFixed, ZoomIn } from "lucide-react";
 import { getBodyMapCopy } from "../i18n/body-map";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
 import { getLungAtlasCopy } from "../i18n/lung-atlas";
+import { getReviewCopy } from "../i18n/review";
 import { format, type UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
-import { advanceBodyMapQuiz, bodyMapPoints, pickBodyMapMarker } from "../lib/body-map-quiz";
+import { advanceBodyMapQuiz, bodyMapPoints, pickBodyMapMarker, startBodyMapQuiz, type BodyMapQuiz } from "../lib/body-map-quiz";
 import { openBodyMapQuiz, saveBodyMapPractice, updateBodyMapQuiz, useBodyMapPractice, type BodyMapSide } from "../lib/body-map-progress";
+import { recordPracticeAnswer } from "../lib/practice-review";
 import { LearningPage } from "./LearningPages";
 import { OrganArt } from "./OrganArt";
 
 const mapWidth = 260;
 const mapHeight = 500;
 
-export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, onExplore, onLesson, onOpenLungAtlas }: {
+export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect, onBack, onExplore, onLesson, onOpenLungAtlas }: {
   organs: Record<OrganId, Organ>;
   locale: string;
   t: UiDictionary;
   copy: LearningCopy;
   selected: OrganId;
+  reviewId: OrganId | null;
   onSelect: (id: OrganId) => void;
   onBack: () => void;
   onExplore: (id: OrganId) => void;
@@ -31,14 +34,18 @@ export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, o
 }) {
   const text = getBodyMapCopy(locale);
   const atlas = getLungAtlasCopy(locale);
+  const [reviewAttempt, setReviewAttempt] = useState<{ quiz: BodyMapQuiz; side: BodyMapSide } | null>(
+    () => reviewId ? { quiz: startBodyMapQuiz([reviewId]), side: "front" } : null,
+  );
   const practice = useBodyMapPractice();
   const { view, active, result } = practice;
-  const attempt = view === "browse" ? null : practice[view];
+  const attempt = reviewAttempt ?? (view === "browse" ? null : practice[view]);
   const quiz = attempt?.quiz;
   const side = attempt?.side ?? bodyMapPoints[selected].side;
   const target = quiz?.questions[quiz.index];
   const picked = quiz?.picked;
   const correct = Boolean(target && picked === target);
+  const reviewFinished = Boolean(reviewAttempt && picked);
   const viewAction = { browse: active ? text.resume : text.quiz, active: text.pause, result: text.title }[view];
   const entries = (Object.keys(bodyMapPoints) as OrganId[]).filter((id) => bodyMapPoints[id].side === side);
   const organ = organs[selected];
@@ -47,12 +54,16 @@ export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, o
   const completedRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (correct) nextRef.current?.focus();
+    if (correct || reviewFinished) nextRef.current?.focus();
     else if (target) promptRef.current?.focus();
     else if (view === "result") completedRef.current?.focus();
-  }, [correct, target, view]);
+  }, [correct, reviewFinished, target, view]);
 
   function chooseSide(next: BodyMapSide) {
+    if (reviewAttempt) {
+      setReviewAttempt({ ...reviewAttempt, side: next });
+      return;
+    }
     if (view === "browse") {
       if (side !== next) onSelect(next === "front" ? "heart" : "kidneys");
       return;
@@ -68,18 +79,33 @@ export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, o
     saveBodyMapPractice((current) => openBodyMapQuiz(current, questions));
   }
 
+  function chooseMarker(id: OrganId) {
+    if (!quiz) {
+      onSelect(id);
+      return;
+    }
+    if (!target || correct || reviewFinished) return;
+    if (reviewAttempt) {
+      recordPracticeAnswer({ kind: "map", id: target }, id === target, true);
+      setReviewAttempt({ quiz: pickBodyMapMarker(quiz, id), side: bodyMapPoints[target].side });
+    } else {
+      if (picked === null && id !== target) recordPracticeAnswer({ kind: "map", id: target }, false, false);
+      saveBodyMapPractice((current) => updateBodyMapQuiz(current, (attempt) => pickBodyMapMarker(attempt, id)));
+    }
+  }
+
   return (
     <LearningPage title={text.title} className="body-map">
       <div className="study-actions course-return">
-        <button type="button" onClick={onBack}><ArrowLeft className="study-arrow" size={16} aria-hidden />{t.nav.systems}</button>
-        <button type="button" className={view === "browse" ? "study-primary" : undefined} onClick={() => {
+        <button type="button" onClick={onBack}><ArrowLeft className="study-arrow" size={16} aria-hidden />{reviewAttempt ? getReviewCopy(locale).today : t.nav.systems}</button>
+        {!reviewAttempt && <button type="button" className={view === "browse" ? "study-primary" : undefined} onClick={() => {
           if (view === "browse") startQuiz();
           else saveBodyMapPractice((current) => ({ ...current, view: "browse" }));
         }}>
           {view === "browse" && <CircleHelp size={16} aria-hidden />}
           {viewAction}
-        </button>
-        {view === "browse" && result && (
+        </button>}
+        {!reviewAttempt && view === "browse" && result && (
           <button type="button" onClick={() => {
             saveBodyMapPractice((current) => current.result ? { ...current, view: "result" } : current);
           }}>{text.lastResult}</button>
@@ -96,13 +122,15 @@ export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, o
                 })}</p>
                 <p ref={promptRef} tabIndex={-1}>{format(text.prompt, { organ: organs[target].name })}</p>
                 <p className="course-feedback" role="status">
-                  {picked && (correct ? t.quiz.correct : text.tryAgain)}
+                  {picked && (correct ? t.quiz.correct : reviewFinished
+                    ? <><strong>{t.quiz.wrong}</strong> {format(t.quiz.answer, { label: organs[target].name })}</> : text.tryAgain)}
                 </p>
-                {correct && (
+                {(correct || reviewFinished) && (
                   <div className="study-actions">
                     <button ref={nextRef} type="button" className="study-primary" onClick={() => {
-                      saveBodyMapPractice((current) => updateBodyMapQuiz(current, advanceBodyMapQuiz));
-                    }}>{quiz.index + 1 === quiz.questions.length ? t.narration.finish : t.narration.next}</button>
+                      if (reviewAttempt) onBack();
+                      else saveBodyMapPractice((current) => updateBodyMapQuiz(current, advanceBodyMapQuiz));
+                    }}>{reviewAttempt ? t.nav.lessons : quiz.index + 1 === quiz.questions.length ? t.narration.finish : t.narration.next}</button>
                   </div>
                 )}
               </>
@@ -153,13 +181,10 @@ export function BodyMap({ organs, locale, t, copy, selected, onSelect, onBack, o
                 <button key={id} type="button" className="body-marker"
                   aria-label={quiz ? format(text.marker, { number: String(number) }) : organs[id].name}
                   aria-pressed={quiz ? picked === id : selected === id}
-                  disabled={Boolean(quiz && (!target || correct))}
-                  data-result={quiz && picked === id ? correct ? "correct" : "incorrect" : undefined}
+                  disabled={Boolean(quiz && (!target || correct || reviewFinished))}
+                  data-result={reviewFinished && id === target ? "correct" : quiz && picked === id ? correct ? "correct" : "incorrect" : undefined}
                   style={{ left: `${x / mapWidth * 100}%`, top: `${y / mapHeight * 100}%` }}
-                  onClick={() => {
-                    if (quiz) saveBodyMapPractice((current) => updateBodyMapQuiz(current, (attempt) => pickBodyMapMarker(attempt, id)));
-                    else onSelect(id);
-                  }}>
+                  onClick={() => chooseMarker(id)}>
                   <span>{number}</span>
                 </button>
               );

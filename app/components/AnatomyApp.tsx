@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { BodyMap } from "./BodyMap";
+import { ElbowMotion } from "./ElbowMotion";
 import { FunctionAnimation } from "./FunctionAnimation";
 import { FavoritesContent, ProfileContent } from "./LearnerContent";
 import { ModalDialog } from "./ModalDialog";
@@ -45,10 +46,12 @@ import { LungAtlas } from "./LungAtlas";
 import { PupilExperiment } from "./PupilExperiment";
 import { SystemPathwayLesson } from "./SystemPathwayLesson";
 import { getBodyMapCopy } from "../i18n/body-map";
+import { getElbowCopy } from "../i18n/elbow-motion";
 import {
   getPathway,
   isPathwayId,
   pathwayIds,
+  pathwayQuizNarration,
   pathwayStopNarration,
   type PathwayId,
 } from "../i18n/pathways";
@@ -59,16 +62,16 @@ import { getPupilExperiment, pupilQuestionNarration } from "../i18n/pupil-experi
 import { lessonNarration } from "../lib/learning";
 import type { LungAtlasLayer } from "../lib/lung-atlas";
 import {
-  initialPathwayProgress, loadPathwayProgress, savePathwayProgress, type PathwayProgress,
+  initialPathwayProgress, loadPathwayProgress, pathwayProgressKey, savePathwayProgress, type PathwayProgress,
 } from "../lib/pathway-progress";
+import type { DailyReviewItem } from "../lib/practice-review";
 import {
-  getServerStudySearch, getStudySearch, loadLessonProgress, navigateStudy, readStudyLocation, rememberLesson,
+  getServerStudySearch, getStudySearch, lessonProgressKey, loadLessonProgress, navigateStudy, readStudyLocation, rememberLesson,
   saveLessonProgress, subscribeToStudyLocation, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
 } from "../lib/study-state";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import { comparisonReference, type OrganId } from "../lib/anatomy-data";
-import type { ReviewItem } from "../lib/structure-review";
 import { prefersIllustratedView, type ViewMode } from "../lib/illustrated-view";
 import { useLearner } from "../lib/learner";
 import type { LocaleConfig } from "../i18n/config";
@@ -138,10 +141,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const search = useSyncExternalStore(subscribeToStudyLocation, getStudySearch, getServerStudySearch);
   const location = readStudyLocation(search);
-  const { page, courseId, experiment, entryId, entryFocus, noteId, organId, reviewId, systemView, lungLayer } = location;
+  const { page, courseId, experiment, entryId, entryFocus, noteId, organId, reviewId, mapReviewId, pathwayReview, systemView, lungLayer } = location;
   const [mapOrgan, setMapOrgan] = useState<OrganId>("heart");
   const [progressByOrgan, setProgressByOrgan] = useState<Partial<Record<OrganId, LessonProgress>>>({});
   const [progressByPathway, setProgressByPathway] = useState<Partial<Record<PathwayId, PathwayProgress>>>({});
+  const [, setBackupVersion] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
@@ -160,6 +164,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const courseOrgan = courseId ? organById[courseId] : null;
   const pupilExperiment = getPupilExperiment(locale.code);
   const activePathway = page === "systems" && isPathwayId(systemView) ? systemView : null;
+  const elbowCopy = getElbowCopy(locale.code);
   const childrenMode = speech.childrenMode && Boolean(organ.childDescription);
   const organNarration = describeOrgan(organ, childrenMode);
   const courseProgress = courseId ? progressByOrgan[courseId] ?? loadLessonProgress(courseId) : null;
@@ -168,7 +173,8 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   let narration = organNarration;
   if (experiment) narration = pupilQuestionNarration(pupilExperiment);
   else if (courseOrgan && courseProgress) narration = lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress);
-  else if (activePathway) narration = pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step);
+  else if (activePathway) narration = pathwayReview ? pathwayQuizNarration(activePathway, locale.code)
+    : pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step);
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -203,7 +209,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const openPage = (next: StudyPage, changes: Partial<StudyLocation> = {}) => {
     player.prepare(organNarration);
     navigateStudy({ ...location, page: next, courseId: null, experiment: null, reviewId: null,
-      systemView: null, lungLayer: null, entryFocus: null, noteId: organId, ...changes });
+      mapReviewId: null, pathwayReview: false, systemView: null, lungLayer: null, entryFocus: null, noteId: organId, ...changes });
     setQuizActive(false);
     setModal(null);
     setMobileLibrary(false);
@@ -234,10 +240,34 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     openPage("systems", { systemView: "map" });
   };
 
-  const openReview = (item: ReviewItem) => openPage("explore", { organId: item.organId, reviewId: item.structureId });
+  const openReview = (item: DailyReviewItem) => {
+    if (item.kind === "structure") openPage("explore", { organId: item.organId, reviewId: item.structureId });
+    else if (item.kind === "map") openPage("systems", { systemView: "map", mapReviewId: item.id });
+    else {
+      openPage("systems", { systemView: item.id, pathwayReview: true });
+      player.autoRead(pathwayQuizNarration(item.id, locale.code));
+    }
+  };
 
   const openLibrary = (id: OrganId, focus: LibraryFocus) => openPage("library", { entryId: id, entryFocus: focus });
   const openNote = (id: OrganId) => openPage("notes", { noteId: id });
+
+  const refreshBackupProgress = (changed: readonly string[]) => {
+    if (!changed.length) return;
+    const lessons = organs.filter(({ id }) => changed.includes(lessonProgressKey(id)));
+    const pathways = pathwayIds.filter((id) => changed.includes(pathwayProgressKey(id)));
+    if (lessons.length) setProgressByOrgan((current) => {
+      const next = { ...current };
+      for (const { id } of lessons) delete next[id];
+      return next;
+    });
+    if (pathways.length) setProgressByPathway((current) => {
+      const next = { ...current };
+      for (const id of pathways) delete next[id];
+      return next;
+    });
+    setBackupVersion((value) => value + 1);
+  };
 
   const selectOrgan = (id: OrganId) => {
     if (page !== "explore") openPage("explore", { organId: id });
@@ -311,13 +341,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
       {page === "systems" && (activePathway ? (
         <SystemPathwayLesson
-          key={activePathway}
+          key={`${activePathway}:${pathwayReview}`}
           pathwayId={activePathway}
           locale={locale.code}
           t={t}
           copy={copy}
           organs={organById}
           progress={activePathwayProgress}
+          reviewing={pathwayReview}
           canRead={speech.supported === true}
           onProgress={(progress) => {
             const saved = savePathwayProgress(activePathway, progress);
@@ -326,16 +357,19 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onPrepare={player.prepare}
           onAutoRead={player.autoRead}
           onRead={player.read}
-          onBack={() => openPage("systems")}
+          onBack={() => openPage(pathwayReview ? "lessons" : "systems")}
           onExplore={openModel}
           onLesson={openLesson}
           onHeartDiagram={() => { selectOrgan("heart"); setViewMode("illustration"); }}
         />
       ) : lungLayer ? (
         <LungAtlas key={lungLayer} layer={lungLayer} locale={locale.code} onLayer={openLungLayer} onBack={returnToLungOnMap} />
+      ) : systemView === "elbow-motion" ? (
+        <ElbowMotion locale={locale.code} backLabel={t.nav.systems} onBack={() => openPage("systems")} />
       ) : systemView === "map" ? (
-        <BodyMap organs={organById} locale={locale.code} t={t} copy={copy} selected={mapOrgan} onSelect={setMapOrgan}
-          onBack={() => openPage("systems")} onExplore={openModel} onLesson={openLesson} onOpenLungAtlas={() => openLungLayer("lungs")} />
+        <BodyMap key={mapReviewId ?? "map"} organs={organById} locale={locale.code} t={t} copy={copy} selected={mapOrgan}
+          reviewId={mapReviewId} onSelect={setMapOrgan} onBack={() => openPage(mapReviewId ? "lessons" : "systems")}
+          onExplore={openModel} onLesson={openLesson} onOpenLungAtlas={() => openLungLayer("lungs")} />
       ) : (
         <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
           <section className="system-pathways" aria-labelledby="system-pathways-title">
@@ -364,6 +398,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
               <MapPin size={22} aria-hidden /><strong>{getBodyMapCopy(locale.code).title}</strong>
               <ArrowRight className="study-arrow" size={17} aria-hidden />
             </button>
+            <button type="button" onClick={() => openPage("systems", { systemView: "elbow-motion" })} lang={elbowCopy.lang}>
+              <Activity size={22} aria-hidden />
+              <span className="system-feature-copy"><strong>{elbowCopy.title}</strong><small>{elbowCopy.system}</small></span>
+              <ArrowRight className="study-arrow" size={17} aria-hidden />
+            </button>
           </div>
         </SystemsPage>
       ))}
@@ -380,8 +419,10 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onBack={() => openPage("lessons")} onExplore={() => openModel(courseOrgan.id)}
           onExperiment={courseOrgan.id === "eyeball" ? openPupilExperiment : undefined} />
       ) : <LessonCatalog organs={organs} copy={copy} onStart={openLesson}>
-        <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel}
-          onStart={openLesson} onReview={openReview} onExplore={openModel} />
+        <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel} viewLessonLabel={t.info.viewLesson}
+          onStart={openLesson} onReview={openReview} onExplore={openModel}
+          onExploreMap={(id) => { setMapOrgan(id); openPage("systems", { systemView: "map" }); }}
+          onOpenPathway={openPathway} />
       </LessonCatalog>)}
       {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
         selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={openModel} onNote={openNote} />}
@@ -558,14 +599,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <OrganComparison organ={organ} reference={reference} t={t} />
       </ModalDialog>}
       {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} onClose={() => setModal(null)}>
-        <ProfileContent copy={actions} name={learner.name}
+        <ProfileContent copy={actions} locale={locale.code} name={learner.name}
           completed={organs.filter(({ id }) => (progressByOrgan[id] ?? loadLessonProgress(id)).question === 2).length}
           total={organs.length} favorites={favoriteOrgans.length} favoritesLabel={t.library.saved}
           storageError={copy.storageError} onSave={(name) => {
             const saved = saveName(name);
             if (saved) setModal(null);
             return saved;
-          }} onFavorites={() => setModal("favorites")} />
+          }} onFavorites={() => setModal("favorites")} onRestore={refreshBackupProgress} />
       </ModalDialog>}
       {modal === "favorites" && <ModalDialog title={t.library.saved} closeLabel={t.modal.close} onClose={() => setModal(null)}>
         <FavoritesContent organs={favoriteOrgans} copy={actions} onExplore={openModel} onRemove={toggleFavorite} />

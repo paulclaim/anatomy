@@ -1,5 +1,5 @@
 import { organIds, structureById, type OrganId } from "./anatomy-data";
-import { pathwayIds } from "../i18n/pathways";
+import { isPathwayId, pathwayIds } from "../i18n/pathways";
 import { lungAtlasLayers } from "./lung-atlas";
 
 const pages = ["explore", "systems", "lessons", "library", "notes"] as const;
@@ -10,7 +10,7 @@ function isOrganId(value: unknown): value is OrganId {
   return organIds.some((id) => id === value);
 }
 
-const systemViews = [...pathwayIds, "map", "lung-atlas"] as const;
+const systemViews = [...pathwayIds, "map", "lung-atlas", "elbow-motion"] as const;
 export type SystemView = (typeof systemViews)[number];
 
 export function readStudyLocation(search: string) {
@@ -31,6 +31,8 @@ export function readStudyLocation(search: string) {
     page,
     organId,
     reviewId: page === "explore" && structureById[organId].hotspots.some(({ id }) => id === review) ? review : null,
+    mapReviewId: systemView === "map" && isOrganId(review) ? review : null,
+    pathwayReview: isPathwayId(systemView) && review === "order",
     systemView,
     lungLayer: systemView === "lung-atlas" ? (lungAtlasLayers.find((item) => item === layer) ?? "lungs") : null,
     courseId,
@@ -58,6 +60,11 @@ export function subscribeToStudyLocation(notify: () => void) {
 
 export function navigateStudy(location: StudyLocation) {
   const url = new URL(window.location.href);
+  let review = location.page === "explore" ? location.reviewId : null;
+  if (location.page === "systems") {
+    if (location.systemView === "map") review = location.mapReviewId;
+    else if (location.pathwayReview && isPathwayId(location.systemView)) review = "order";
+  }
   const values = {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
@@ -65,7 +72,7 @@ export function navigateStudy(location: StudyLocation) {
     experiment: location.page === "lessons" && location.courseId === "eyeball" ? location.experiment : null,
     system: location.page === "systems" ? location.systemView : null,
     layer: location.page === "systems" && location.systemView === "lung-atlas" ? location.lungLayer : null,
-    review: location.page === "explore" ? location.reviewId : null,
+    review,
     entry: location.entryId === "heart" ? null : location.entryId,
     focus: location.entryFocus,
     note: location.page === "notes" && location.noteId !== location.organId ? location.noteId : null,
@@ -88,8 +95,8 @@ export type LessonProgress = {
 };
 
 export const initialLessonProgress: LessonProgress = { step: 0, question: 0, picked: null, score: 0 };
-const progressKey = (id: OrganId) => `anatomy-lesson-v1:${id}`;
-const recentLessonKey = "anatomy-recent-lesson-v1";
+export const lessonProgressKey = (id: OrganId) => `anatomy-lesson-v1:${id}`;
+export const recentLessonKey = "anatomy-recent-lesson-v1";
 
 export function loadRecentLesson(): OrganId | null {
   try {
@@ -123,11 +130,11 @@ export function parseLessonProgress(raw: string | null): LessonProgress {
 }
 
 export function loadLessonProgress(id: OrganId) {
-  try { return parseLessonProgress(localStorage.getItem(progressKey(id))); }
+  try { return parseLessonProgress(localStorage.getItem(lessonProgressKey(id))); }
   catch { return initialLessonProgress; }
 }
 
 export function saveLessonProgress(id: OrganId, progress: LessonProgress) {
-  try { localStorage.setItem(progressKey(id), JSON.stringify(progress)); }
+  try { localStorage.setItem(lessonProgressKey(id), JSON.stringify(progress)); }
   catch { /* The current session can still use the in-memory progress. */ }
 }

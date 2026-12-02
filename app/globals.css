@@ -1238,6 +1238,19 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 .profile-content form p { grid-column: 1 / -1; margin: 0; color: #8f382f; }
 .profile-favorites { display: flex; align-items: center; gap: 8px; margin-block-start: 18px; }
+.profile-backup { margin-block-start: 20px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
+.profile-backup h3 { margin: 0; font: 600 19px/1.3 var(--font-serif), serif; }
+.profile-backup p { margin: 6px 0 10px; color: #665b52; font-size: 13px; line-height: 1.6; }
+.profile-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-backup-actions button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fffaf3; color: #365b47; cursor: pointer;
+}
+.profile-backup-actions button:hover:not(:disabled) { border-color: #365b47; }
+.profile-backup-actions button:disabled { opacity: .55; cursor: default; }
+.profile-backup-status { color: #365b47; font-size: 13px; line-height: 1.6; }
+.profile-backup-status:not(:empty) { margin-top: 8px; }
+.profile-backup-status[data-error="true"] { color: #8f382f; }
 .favorites-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .favorites-list li { display: flex; align-items: center; gap: 4px; padding-inline-end: 8px; }
 .favorite-organ-link {
@@ -1371,14 +1384,19 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .review-resume strong { margin-inline-start: 5px; }
 .lesson-review-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 3vw, 34px); }
 .lesson-review-sheet h2 { display: flex; align-items: center; gap: 8px; margin-block: 0 10px; }
-.lesson-review-sheet p { margin: 0; color: var(--muted); }
+.lesson-review-sheet p { margin: 0; color: var(--study-ink-muted); }
 .lesson-review-list { list-style: none; padding: 0; margin: 0; }
 .lesson-review-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 5px;
   border-block-start: 1px solid var(--line);
 }
-.lesson-review-list small { display: block; color: var(--muted); }
+.lesson-review-list small { display: block; color: var(--study-ink-muted); }
 .lesson-review-list button { min-height: 44px; text-align: end; text-decoration: underline; text-underline-offset: 3px; }
+.lesson-review-list .review-practice {
+  flex: none; min-width: 44px; padding-inline: 10px; border: 1px solid #b7c6b7; border-radius: 8px;
+  background: var(--study-soft); color: var(--study-green); text-decoration: none; cursor: pointer;
+}
+.lesson-review-list .review-practice:hover { border-color: var(--study-green); }
 @media (max-width: 640px) { .lesson-review-sheet { grid-template-columns: 1fr; } }
 
 .system-feature-links { display: flex; flex-wrap: wrap; gap: 10px; margin-block-end: 22px; }
@@ -1481,8 +1499,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 }
 .body-marker span { box-shadow: 0 0 0 3px #fffaf480; }
 .body-marker:hover span, .body-marker[aria-pressed="true"] span { background: #60445d; color: #fff; }
-.body-marker[data-result="correct"] span { background: #316347; border-color: #316347; }
-.body-marker[data-result="incorrect"] span { background: #a04439; border-color: #a04439; }
+.body-marker[data-result="correct"] span { background: #316347; border-color: #316347; color: #fff; }
+.body-marker[data-result="incorrect"] span { background: #a04439; border-color: #a04439; color: #fff; }
 .body-map-detail h2 { margin-block: 0 5px; }
 .body-map-organ { display: flex; align-items: center; gap: 12px; margin-block-end: 14px; }
 .body-map-organ img { flex-shrink: 0; }
@@ -1561,3 +1579,37 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .lung-atlas-layout { grid-template-columns: minmax(0, 1fr); }
   .lung-atlas-note { min-height: 0; }
 }
+
+.elbow-motion { max-width: 1050px; }
+.elbow-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: clamp(14px, 3vw, 32px); }
+.elbow-workbench {
+  min-width: 0; padding: clamp(10px, 2vw, 20px); border: 1px solid var(--line);
+  border-radius: 16px; background: #fffaf3;
+}
+.elbow-workbench > p { margin-bottom: 10px; color: var(--study-ink-muted); }
+.elbow-stage {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 12px;
+  background: radial-gradient(ellipse at 56% 45%, #fff5e7, #eee0d6);
+}
+.elbow-stage canvas { display: block; width: 100%; height: auto; }
+.elbow-drag-area { position: absolute; transform-origin: center top; touch-action: none; cursor: grab; }
+.elbow-drag-area:active { cursor: grabbing; }
+.elbow-controls { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; margin-top: 14px; color: #294c3c; font-weight: 650; }
+.elbow-controls span { font-variant-numeric: tabular-nums; }
+.elbow-controls input { grid-column: 1 / -1; width: 100%; min-height: 36px; margin: 0; accent-color: var(--study-green); cursor: pointer; }
+.elbow-controls .study-actions { grid-column: 1 / -1; }
+.elbow-details { min-width: 0; }
+.elbow-annotation { padding: 15px 17px; border-inline-start: 4px solid #ad6559; border-radius: 9px; background: #f5e9e1; }
+.elbow-annotation h2 { margin-bottom: 6px; color: #743b35; }
+.elbow-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.elbow-parts button {
+  display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 9px;
+  text-align: start; border: 1px solid var(--line); border-radius: 8px; background: #fffaf3; cursor: pointer;
+}
+.elbow-parts button[aria-pressed="true"], .elbow-parts button:hover { border-color: #ad6559; background: #f5e9e1; }
+.elbow-parts button span { flex: none; width: 12px; height: 12px; border: 1px solid #998072; border-radius: 50%; background: #f3ddbe; }
+.elbow-parts button[data-part="joint"] span { border-width: 2px; }
+.elbow-parts button[data-part="biceps"] span { background: #b85e50; }
+.elbow-parts button[data-part="triceps"] span { background: #936478; }
+.elbow-parts button[data-part="tendons"] span { background: #d4aa7b; }
+@media (max-width: 700px) { .elbow-layout { grid-template-columns: minmax(0, 1fr); } }

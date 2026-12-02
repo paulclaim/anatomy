@@ -7,7 +7,7 @@ export type PathwayProgress = {
 };
 
 export const initialPathwayProgress: PathwayProgress = { step: 0, answers: [], completed: false };
-const progressKey = (id: PathwayId) => `anatomy-pathway-v1:${id}`;
+export const pathwayProgressKey = (id: PathwayId) => `anatomy-pathway-v1:${id}`;
 
 export function pathwayQuizResult(order: readonly number[], answers: readonly number[]) {
   return answers.length === order.length ? order.every((stop, index) => stop === answers[index]) : null;
@@ -30,14 +30,14 @@ export function parsePathwayProgress(id: PathwayId, raw: string | null): Pathway
 }
 
 export function loadPathwayProgress(id: PathwayId) {
-  try { return parsePathwayProgress(id, localStorage.getItem(progressKey(id))); }
+  try { return parsePathwayProgress(id, localStorage.getItem(pathwayProgressKey(id))); }
   catch { return null; }
 }
 
 export function savePathwayProgress(id: PathwayId, progress: PathwayProgress) {
   const saved = loadPathwayProgress(id);
   const updated = saved?.completed ? { ...progress, completed: true } : progress;
-  try { localStorage.setItem(progressKey(id), JSON.stringify(updated)); }
+  try { localStorage.setItem(pathwayProgressKey(id), JSON.stringify(updated)); }
   catch { /* Keep the current session usable when browser storage is unavailable. */ }
   return updated;
 }

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { organIds, type OrganId } from "./anatomy-data";
 
-type Learner = { name: string; favorites: OrganId[] };
+export type Learner = { name: string; favorites: OrganId[] };
 const empty: Learner = { name: "", favorites: [] };
-const storageKey = "anatomy-learner-v1";
+export const learnerStorageKey = "anatomy-learner-v1";
 const changeEvent = "anatomy-learner-changed";
 export const learnerNameLimit = 40;
+let unsaved: string | null = null;
 
 export function parseLearner(raw: string | null): Learner {
   try {
@@ -22,13 +23,17 @@ export function parseLearner(raw: string | null): Learner {
 }
 
 function readLearner() {
-  try { return localStorage.getItem(storageKey); }
+  if (unsaved !== null) return unsaved;
+  try { return localStorage.getItem(learnerStorageKey); }
   catch { return null; }
 }
 
 function subscribe(notify: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === storageKey || event.key === null) notify();
+    if (event.key === learnerStorageKey || event.key === null) {
+      unsaved = null;
+      notify();
+    }
   };
   window.addEventListener(changeEvent, notify);
   window.addEventListener("storage", onStorage);
@@ -40,18 +45,19 @@ function subscribe(notify: () => void) {
 
 export function useLearner() {
   const raw = useSyncExternalStore(subscribe, readLearner, () => null);
-  const [inMemory, setInMemory] = useState<Learner | null>(null);
-  const learner = inMemory ?? parseLearner(raw);
+  const learner = parseLearner(raw);
 
   const update = (change: (current: Learner) => Learner) => {
-    const updated = change(inMemory ?? parseLearner(readLearner()));
+    const updated = change(parseLearner(readLearner()));
+    const rawUpdated = JSON.stringify(updated);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
-      setInMemory(null);
+      localStorage.setItem(learnerStorageKey, rawUpdated);
+      unsaved = null;
       window.dispatchEvent(new Event(changeEvent));
       return true;
     } catch {
-      setInMemory(updated);
+      unsaved = rawUpdated;
+      window.dispatchEvent(new Event(changeEvent));
       return false;
     }
   };

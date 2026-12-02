@@ -508,6 +508,7 @@ export function getPathway(id: PathwayId, locale: string) {
     choices: spec.choices,
     order: spec.order,
     sourceUrl: spec.sourceUrl,
+    correctOrder: isZh ? (spec.loop ? "正确路线：" : "正确顺序：") : (spec.loop ? "Correct route: " : "Correct order: "),
     ...copy,
     stops: spec.stops.map((meta, index) => ({ ...meta, ...copy.stops[index] })),
   } as const;
@@ -540,16 +541,17 @@ export function pathwayQuizNarration(id: PathwayId, locale: string): Narration {
   };
 }
 
-export function pathwayFeedbackNarration(id: PathwayId, locale: string, correct: boolean): Narration {
+export function pathwayFeedbackNarration(id: PathwayId, locale: string, correct: boolean, reviewing = false): Narration {
   const pathway = getPathway(id, locale);
   const isZh = pathway.contentLang === "zh";
   const title = correct ? (isZh ? "回答正确！" : "Correct!") : (isZh ? "再想想。" : "Not quite.");
   const route = pathway.order.map((index) => pathway.stops[index].name).join(isZh ? "，再到" : ", then ");
+  const detail = reviewing ? `${pathway.correctOrder}${route}` : `${pathway.tryAgain} ${route}`;
   return {
     id: `pathway:${id}:feedback:${correct ? "correct" : "wrong"}`,
     kind: "feedback",
     title,
-    text: correct ? title : `${title} ${pathway.tryAgain} ${route}`,
+    text: correct ? title : `${title} ${detail}`,
     lang: pathway.speechLang,
   };
 }

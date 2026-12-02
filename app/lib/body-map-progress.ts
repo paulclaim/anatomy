@@ -6,14 +6,14 @@ import { bodyMapPoints, startBodyMapQuiz, type BodyMapQuiz } from "./body-map-qu
 
 export type BodyMapSide = "front" | "back";
 type Attempt = { quiz: BodyMapQuiz; side: BodyMapSide };
-type Practice = {
+export type BodyMapPractice = {
   view: "browse" | "active" | "result";
   active: Attempt | null;
   result: Attempt | null;
 };
 
-const emptyPractice: Practice = { view: "browse", active: null, result: null };
-const storageKey = "anatomy-body-map-v1";
+const emptyPractice: BodyMapPractice = { view: "browse", active: null, result: null };
+export const bodyMapStorageKey = "anatomy-body-map-v1";
 const changeEvent = "anatomy-body-map-changed";
 let unsaved: string | null = null;
 
@@ -41,7 +41,7 @@ function parseAttempt(value: unknown, finished: boolean): Attempt | null {
   return { side, quiz: { questions, index, picked, missed } };
 }
 
-export function parseBodyMapPractice(raw: string | null): Practice {
+export function parseBodyMapPractice(raw: string | null): BodyMapPractice {
   try {
     const saved = JSON.parse(raw ?? "null");
     if (!saved || typeof saved !== "object") return emptyPractice;
@@ -54,11 +54,11 @@ export function parseBodyMapPractice(raw: string | null): Practice {
   }
 }
 
-export function openBodyMapQuiz(practice: Practice, questions?: readonly OrganId[]): Practice {
+export function openBodyMapQuiz(practice: BodyMapPractice, questions?: readonly OrganId[]): BodyMapPractice {
   return { ...practice, view: "active", active: practice.active ?? { quiz: startBodyMapQuiz(questions), side: "front" } };
 }
 
-export function updateBodyMapQuiz(practice: Practice, change: (quiz: BodyMapQuiz) => BodyMapQuiz): Practice {
+export function updateBodyMapQuiz(practice: BodyMapPractice, change: (quiz: BodyMapQuiz) => BodyMapQuiz): BodyMapPractice {
   if (practice.view !== "active" || !practice.active) return practice;
   const quiz = change(practice.active.quiz);
   if (quiz === practice.active.quiz) return practice;
@@ -69,13 +69,16 @@ export function updateBodyMapQuiz(practice: Practice, change: (quiz: BodyMapQuiz
 
 function snapshot() {
   if (unsaved !== null) return unsaved;
-  try { return localStorage.getItem(storageKey); }
+  try { return localStorage.getItem(bodyMapStorageKey); }
   catch { return null; }
 }
 
 function subscribe(notify: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === storageKey || event.key === null) notify();
+    if (event.key === bodyMapStorageKey || event.key === null) {
+      unsaved = null;
+      notify();
+    }
   };
   window.addEventListener(changeEvent, notify);
   window.addEventListener("storage", onStorage);
@@ -89,13 +92,17 @@ export function useBodyMapPractice() {
   return parseBodyMapPractice(useSyncExternalStore(subscribe, snapshot, () => null));
 }
 
-export function saveBodyMapPractice(change: (practice: Practice) => Practice) {
+export function loadBodyMapPractice() {
+  return parseBodyMapPractice(snapshot());
+}
+
+export function saveBodyMapPractice(change: (practice: BodyMapPractice) => BodyMapPractice) {
   const current = parseBodyMapPractice(snapshot());
   const updated = change(current);
   if (updated === current) return;
   const raw = JSON.stringify(updated);
   try {
-    localStorage.setItem(storageKey, raw);
+    localStorage.setItem(bodyMapStorageKey, raw);
     unsaved = null;
   } catch {
     unsaved = raw;

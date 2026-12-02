@@ -8,9 +8,11 @@ import { format } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import { learnerNameLimit } from "../lib/learner";
 import { OrganArt } from "./OrganArt";
+import { StudyBackupControls } from "./StudyBackupControls";
 
-export function ProfileContent({ copy, name, completed, total, favorites, favoritesLabel, storageError, onSave, onFavorites }: {
+export function ProfileContent({ copy, locale, name, completed, total, favorites, favoritesLabel, storageError, onSave, onFavorites, onRestore }: {
   copy: InteractionCopy;
+  locale: string;
   name: string;
   completed: number;
   total: number;
@@ -19,6 +21,7 @@ export function ProfileContent({ copy, name, completed, total, favorites, favori
   storageError: string;
   onSave: (name: string) => boolean;
   onFavorites: () => void;
+  onRestore: (changed: readonly string[]) => void;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -33,13 +36,14 @@ export function ProfileContent({ copy, name, completed, total, favorites, favori
         const name = new FormData(event.currentTarget).get("name");
         if (typeof name === "string") setFailed(!onSave(name));
       }}>
-        <label>{copy.displayName}<input name="name" defaultValue={name} maxLength={learnerNameLimit} /></label>
+        <label>{copy.displayName}<input key={name} name="name" defaultValue={name} maxLength={learnerNameLimit} /></label>
         <button type="submit" className="study-primary">{copy.saveProfile}</button>
         {failed && <p role="status">{storageError}</p>}
       </form>
       <button className="profile-favorites" type="button" onClick={onFavorites}>
         <Bookmark size={16} aria-hidden /> {favoritesLabel} <ArrowRight size={16} aria-hidden />
       </button>
+      <StudyBackupControls locale={locale} onRestore={onRestore} />
     </div>
   );
 }

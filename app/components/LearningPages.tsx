@@ -8,6 +8,7 @@ import type { UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import type { LibraryFocus } from "../lib/study-state";
 import { groupBySystem, matchesLibrary } from "../lib/learning";
+import { noteLimit, notesStorageKey, readNotes, type Notes } from "../lib/notes";
 import { OrganArt } from "./OrganArt";
 
 export function LearningPage({ title, intro, children, headingLang, className = "" }: {
@@ -164,7 +165,6 @@ export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect
   );
 }
 
-const NOTES_KEY = "anatomy-organ-notes-v1";
 const NOTES_EVENT = "anatomy-notes-updated";
 const noteDraftKey = (id: OrganId) => `anatomy-note-draft-v1:${id}`;
 
@@ -172,16 +172,14 @@ function getNoteDraft(id: OrganId) {
   try { return sessionStorage.getItem(noteDraftKey(id)); }
   catch { return null; }
 }
-type Notes = Partial<Record<OrganId, string>>;
-
 function getStoredNotes() {
-  try { return localStorage.getItem(NOTES_KEY); }
+  try { return localStorage.getItem(notesStorageKey); }
   catch { return null; }
 }
 
 function subscribeToNotes(callback: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === NOTES_KEY || event.key === null) callback();
+    if (event.key === notesStorageKey || event.key === null) callback();
   };
   window.addEventListener("storage", onStorage);
   window.addEventListener(NOTES_EVENT, callback);
@@ -189,14 +187,6 @@ function subscribeToNotes(callback: () => void) {
     window.removeEventListener("storage", onStorage);
     window.removeEventListener(NOTES_EVENT, callback);
   };
-}
-
-function readNotes(raw: string | null): Notes {
-  try {
-    const value: unknown = JSON.parse(raw ?? "null");
-    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([, note]) => typeof note === "string"));
-  } catch { return {}; }
 }
 
 export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
@@ -217,10 +207,10 @@ export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
 
   const save = () => {
     try {
-      const next = readNotes(localStorage.getItem(NOTES_KEY));
+      const next = readNotes(localStorage.getItem(notesStorageKey));
       if (note.trim()) next[selected] = note;
       else delete next[selected];
-      localStorage.setItem(NOTES_KEY, JSON.stringify(next));
+      localStorage.setItem(notesStorageKey, JSON.stringify(next));
       try { sessionStorage.removeItem(noteDraftKey(selected)); }
       catch { /* Saving the final note does not depend on draft storage. */ }
       window.dispatchEvent(new Event(NOTES_EVENT));
@@ -252,7 +242,7 @@ export function NotesPage({ organs, selected, onSelect, t, copy }: BaseProps & {
           <h2>{current.name}</h2>
           <div className="note-field">
             <label htmlFor={noteInput}>{copy.note}</label>
-            <textarea id={noteInput} value={note} placeholder={copy.noteHint} maxLength={10000} onChange={(event) => {
+            <textarea id={noteInput} value={note} placeholder={copy.noteHint} maxLength={noteLimit} onChange={(event) => {
               const value = event.target.value;
               setDrafts((previous) => ({ ...previous, [selected]: value }));
               try {
