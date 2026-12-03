@@ -71,7 +71,7 @@ import {
 } from "../lib/study-state";
 import { describeOrgan, describeStructure } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
-import { comparisonReference, type OrganId } from "../lib/anatomy-data";
+import { comparisonIllustrations, comparisonReference, type OrganId } from "../lib/anatomy-data";
 import { prefersIllustratedView, type ViewMode } from "../lib/illustrated-view";
 import { useLearner } from "../lib/learner";
 import type { LocaleConfig } from "../i18n/config";
@@ -158,6 +158,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const prefetched = useRef(new Set<OrganId>());
   const organ = organById[organId];
   const reference = organById[comparisonReference[organId]];
+  const hasComparisonIllustration = comparisonIllustrations[organId] === reference.id;
   const comparisonTitle = `${organ.name} ${t.compare.vs} ${reference.name}`;
   const favoriteOrgans = organs.filter(({ id }) => learner.favorites.includes(id));
   const { player, state: speech } = useNarrator(locale.intl.replace("_", "-"));
@@ -546,7 +547,14 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <article>
           <header><div><em>{t.cards.compareOrgans}</em><h3>{comparisonTitle}</h3></div><Share2 size={17} /></header>
           <div className="comparison-visual organ-card-image">
-            <OrganArt organ={organ} asset="thumb" alt="" /><OrganArt organ={reference} asset="thumb" alt="" />
+            {hasComparisonIllustration ? (
+              <OrganArt organ={organ} asset="compare" alt="" />
+            ) : (
+              <>
+                <OrganArt organ={organ} asset="thumb" alt="" />
+                <OrganArt organ={reference} asset="thumb" alt="" />
+              </>
+            )}
           </div>
           <button aria-haspopup="dialog" onClick={() => setModal("compare")}>{t.cards.openComparison} <ArrowRight size={14} /></button>
         </article>
@@ -596,6 +604,11 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       </ModalDialog>}
       {modal === "compare" && <ModalDialog title={comparisonTitle} closeLabel={t.compare.close}
         className="wide" onClose={() => setModal(null)}>
+        {hasComparisonIllustration && (
+          <figure className="modal-figure comparison-illustration">
+            <OrganArt organ={organ} asset="compare" alt={comparisonTitle} size={720} />
+          </figure>
+        )}
         <OrganComparison organ={organ} reference={reference} t={t} />
       </ModalDialog>}
       {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} onClose={() => setModal(null)}>

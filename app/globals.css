@@ -1193,7 +1193,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .favorite-control:hover { border-color: var(--line); background: #fff9f1; }
 .favorite-control[aria-pressed="true"] { color: #9c4939; }
 .comparison-visual.organ-card-image { display: flex; gap: 8px; align-items: center; justify-content: center; }
-.comparison-visual.organ-card-image img { width: calc(50% - 4px); height: auto; max-height: 100%; object-fit: contain; }
+.comparison-visual.organ-card-image > img:not(:only-child) { width: calc(50% - 4px); height: auto; max-height: 100%; }
+.modal-figure.comparison-illustration { width: min(100%, 320px, 42dvh); margin: 0 auto 12px; }
 
 .organ-comparison { table-layout: fixed; width: 100%; border-collapse: collapse; text-align: start; }
 .organ-comparison tr > :first-child { width: 25%; }

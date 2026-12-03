@@ -337,3 +337,12 @@ export const comparisonReference = {
   skeleton: "muscles",
   muscles: "skeleton",
 } as const satisfies Record<OrganId, OrganId>;
+
+/** The reference organ painted alongside each organ in its comparison artwork. */
+export const comparisonIllustrations: Partial<Record<OrganId, OrganId>> = {
+  stomach: "intestine",
+  ear: "eyeball",
+  bladder: "kidneys",
+  "spinal-cord": "brain",
+  gallbladder: "liver",
+};
