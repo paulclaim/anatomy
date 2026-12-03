@@ -349,18 +349,19 @@ export class HotspotLayer {
     return settled;
   }
 
-  /** Screen-space picking: six projections, no mesh raycast. */
-  pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, radius = 24) {
+  /** Only test mesh occlusion for nearby candidates that can win the pick. */
+  pick(x: number, y: number, camera: THREE.Camera, width: number, height: number, isOccluded: (world: THREE.Vector3) => boolean) {
     let best: Marker | null = null;
-    let bestDistance = radius;
+    let bestDistance = 24;
     for (const marker of this.markers) {
       if (marker.opacity < 0.35) continue;
-      marker.dot.getWorldPosition(this.projected).project(camera as THREE.PerspectiveCamera);
-      if (this.projected.z > 1) continue;
+      marker.dot.getWorldPosition(this.world);
+      this.projected.copy(this.world).project(camera);
+      if (Math.abs(this.projected.z) > 1) continue;
       const px = (this.projected.x * 0.5 + 0.5) * width;
       const py = (-this.projected.y * 0.5 + 0.5) * height;
       const distance = Math.hypot(px - x, py - y);
-      if (distance < bestDistance) {
+      if (distance < bestDistance && !isOccluded(this.world)) {
         bestDistance = distance;
         best = marker;
       }

@@ -82,6 +82,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
   const twoDimensional = showDiagram || status === "illustration" || status === "error" || (quizActive && presentation !== "model");
   const diagramSpot = organ.hotspots.find((spot) => spot.id === diagramSelection);
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [sectionActive, setSectionActive] = useState(false);
 
   // Opt-in coordinate probe for placing hotspots — not a user-facing feature.
   const authoring = useAuthoringFlag();
@@ -181,6 +182,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
           },
           onPick: (hotspot) => pickRef.current(hotspot),
           onAuthorPoint: (point) => authorRef.current(point),
+          onSectionChange: setSectionActive,
         });
         viewerRef.current = viewer;
         canvas = mount.querySelector("canvas");
@@ -240,6 +242,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
   const showModel = () => {
     setLoad({ id: organ.id, status: "loading", progress: 0 });
     setActiveTool(null);
+    setSectionActive(false);
     onModeChange("model");
   };
 
@@ -249,7 +252,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
     if (tool === "rotate") onAutoRotate(!autoRotate);
     if (tool === "zoom") viewer.zoom(-1);
     if (tool === "isolate") setActiveTool(viewer.toggleIsolate() ? tool : null);
-    if (tool === "section") setActiveTool(viewer.toggleCrossSection() ? tool : null);
+    if (tool === "section") viewer.toggleCrossSection();
     if (tool === "layers") setActiveTool(viewer.toggleLayers() ? tool : null);
     if (tool === "compare") onCompare();
     if (tool === "reset") {
@@ -280,21 +283,24 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
       <div ref={mountRef} className="three-mount" hidden={twoDimensional} />
 
       {!twoDimensional && <div className="viewer-tools" aria-label={t.tools.label}>
-        {tools.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className={`tool-button ${(activeTool === id || (id === "compare" && compare)) ? "active" : ""}`}
-            onClick={() => handleTool(id)}
-            disabled={status !== "ready"}
-            tabIndex={quizActive ? -1 : 0}
-            aria-pressed={activeTool === id || (id === "compare" && compare)}
-            title={label}
-          >
-            <Icon size={19} strokeWidth={1.65} />
-            <span>{label}</span>
-          </button>
-        ))}
+        {tools.map(({ id, label, icon: Icon }) => {
+          const pressed = id === "section" ? sectionActive : activeTool === id || (id === "compare" && compare);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`tool-button${pressed ? " active" : ""}`}
+              onClick={() => handleTool(id)}
+              disabled={status !== "ready" || (quizActive && id === "section")}
+              tabIndex={quizActive ? -1 : 0}
+              aria-pressed={pressed}
+              title={label}
+            >
+              <Icon size={19} strokeWidth={1.65} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>}
 
       {!quizActive && !twoDimensional && (

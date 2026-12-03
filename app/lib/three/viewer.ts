@@ -14,6 +14,7 @@ type ViewerCallbacks = {
   onPick?: (hotspot: Hotspot) => void;
   /** Authoring mode: a point on the mesh surface, in pivot space. */
   onAuthorPoint?: (point: { x: number; y: number; z: number }) => void;
+  onSectionChange: (enabled: boolean) => void;
 };
 
 const DOT_PIXELS = 34;
@@ -87,6 +88,8 @@ export class AnatomyViewer {
   private quizMode = false;
   private authoring = false;
   private authorRaycaster = new THREE.Raycaster();
+  private hotspotRay = new THREE.Raycaster();
+  private hotspotRayDirection = new THREE.Vector3();
 
   constructor(container: HTMLElement, callbacks: ViewerCallbacks) {
     this.container = container;
@@ -418,7 +421,6 @@ export class AnatomyViewer {
       this.assets.update(delta);
       this.dirty = true;
     }
-    if (this.hoverProbe) this.resolveHover();
     if (!this.dirty && now >= this.busyUntil) return;
 
     if (!this.hotspots.update(this.camera, delta, this.selectedId, this.hoveredId)) this.dirty = true;
@@ -427,6 +429,7 @@ export class AnatomyViewer {
 
     this.positionCallout();
     this.updateClipPlane();
+    if (this.hoverProbe) this.resolveHover();
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -504,7 +507,7 @@ export class AnatomyViewer {
       return;
     }
 
-    const marker = this.hotspots.pick(event.offsetX, event.offsetY, this.camera, this.width, this.height);
+    const marker = this.pickHotspot(event.offsetX, event.offsetY);
     if (this.quizMode) {
       // Every press counts as an answer, so no toggling and no sticky selection.
       if (marker) this.callbacks.onPick?.(marker.hotspot);
@@ -520,6 +523,29 @@ export class AnatomyViewer {
       this.authorRaycaster.setFromCamera(ndc, this.camera);
       if (this.authorRaycaster.intersectObjects(this.organ.meshes, false).length) this.callbacks.onOrganClick?.();
     }
+  };
+
+  private pickHotspot(x: number, y: number) {
+    this.camera.updateMatrixWorld();
+    this.organ?.pivot.updateWorldMatrix(true, true);
+    this.updateClipPlane();
+    return this.hotspots.pick(x, y, this.camera, this.width, this.height, this.isHotspotOccluded);
+  }
+
+  private isHotspotOccluded = (world: THREE.Vector3) => {
+    if (!this.organ) return false;
+    const direction = this.hotspotRayDirection.copy(world).sub(this.camera.position);
+    this.hotspotRay.far = direction.length();
+    this.hotspotRay.set(this.camera.position, direction.normalize());
+
+    // Raycasting sees clipped triangles and the interiors of wireframe faces.
+    // Only geometry the renderer can draw in front of the dot blocks a pick.
+    return this.hotspotRay.intersectObjects(this.organ.meshes, false).some(({ object, point, face }) => {
+      if (this.clipping && this.clipPlane.distanceToPoint(point) < 0) return false;
+      const mesh = object as THREE.Mesh;
+      const material = Array.isArray(mesh.material) ? mesh.material[face?.materialIndex ?? 0] : mesh.material;
+      return material.visible && material.depthWrite && !(material instanceof THREE.MeshStandardMaterial && material.wireframe);
+    });
   };
 
   /**
@@ -551,6 +577,15 @@ export class AnatomyViewer {
 
   setQuizMode(enabled: boolean) {
     this.quizMode = enabled;
+    if (enabled && this.clipping) {
+      this.sectionTween?.kill();
+      this.sectionTween = null;
+      this.crossSection = false;
+      this.sectionPlane.constant = SECTION_CLEAR;
+      this.applyClipping(false);
+      this.callbacks.onSectionChange(false);
+      this.resetView();
+    }
     this.hotspots.setNumbered(enabled);
     this.select(null);
     this.hotspots.clearFlash();
@@ -582,7 +617,7 @@ export class AnatomyViewer {
     const probe = this.hoverProbe;
     this.hoverProbe = null;
     if (!probe) return;
-    const marker = this.hotspots.pick(probe.x, probe.y, this.camera, this.width, this.height);
+    const marker = this.pickHotspot(probe.x, probe.y);
     const id = marker?.hotspot.id ?? null;
     if (id === this.hoveredId) return;
     this.hoveredId = id;
@@ -669,6 +704,10 @@ export class AnatomyViewer {
     if (this.organ && this.materials(this.organ).some((material) => material instanceof THREE.MeshStandardMaterial && material.wireframe)) {
       this.toggleLayers();
     }
+    this.resetView();
+  }
+
+  private resetView() {
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -692,8 +731,10 @@ export class AnatomyViewer {
   }
 
   toggleCrossSection() {
+    if (this.quizMode) return;
     this.crossSection = !this.crossSection;
     const on = this.crossSection;
+    this.callbacks.onSectionChange(on);
     if (on) this.applyClipping(true);
     this.sectionTween?.kill();
     // Slide the cut in from outside the organ, or back out before clipping is
@@ -709,7 +750,6 @@ export class AnatomyViewer {
       },
     });
     this.busy(0.95);
-    return on;
   }
 
   private applyClipping(enabled: boolean) {
