@@ -4,7 +4,8 @@ import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowRight, BookOpen, Check, Search } from "lucide-react";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
-import type { UiDictionary } from "../i18n/types";
+import type { LessonProgress } from "../lib/study-state";
+import { format, type UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import type { LibraryFocus } from "../lib/study-state";
 import { groupBySystem, matchesLibrary } from "../lib/learning";
@@ -65,20 +66,36 @@ export function SystemsPage({ organs, t, copy, onExplore, onLesson, children }: 
   );
 }
 
-export function LessonCatalog({ organs, copy, onStart, children }: Pick<BaseProps, "organs" | "copy"> & { onStart: (id: OrganId) => void; children: React.ReactNode }) {
+export function LessonCatalog({ organs, t, copy, progressByOrgan, onStart, children }: BaseProps & {
+  progressByOrgan?: Partial<Record<OrganId, LessonProgress>>;
+  onStart: (id: OrganId) => void;
+  children: React.ReactNode;
+}) {
   return (
     <LearningPage title={copy.lessonsTitle} intro={copy.lessonsIntro}>
       {children}
       <ul className="course-list">
-        {organs.map((organ) => (
-          <li key={organ.id}>
-            <button type="button" aria-label={`${organ.name} · ${copy.startLesson}`} onClick={() => onStart(organ.id)}>
-              <OrganArt organ={organ} asset="thumb" alt="" size={70} />
-              <span><strong>{organ.name}</strong><small>{organ.system}</small></span>
-              <ArrowRight className="study-arrow" size={18} aria-hidden />
-            </button>
-          </li>
-        ))}
+        {organs.map((organ) => {
+          const progress = progressByOrgan?.[organ.id];
+          const done = progress && progress.question >= 2;
+          const started = progress && !done && (progress.step > 0 || progress.question > 0 || progress.picked !== null);
+          const status = done
+            ? `${copy.pathwayCompleted} · ${format(t.quiz.score, { score: String(progress.score), total: "2" })}`
+            : started ? copy.resumePathway : null;
+          return (
+            <li key={organ.id}>
+              <button type="button" aria-label={`${organ.name} · ${status ?? copy.startLesson}`} onClick={() => onStart(organ.id)}>
+                <OrganArt organ={organ} asset="thumb" alt="" size={70} />
+                <span>
+                  <strong>{organ.name}</strong>
+                  <small>{organ.system}</small>
+                  {status && <small className={done ? "course-status completed" : "course-status"}>{status}</small>}
+                </span>
+                <ArrowRight className="study-arrow" size={18} aria-hidden />
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </LearningPage>
   );

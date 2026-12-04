@@ -384,6 +384,25 @@ button:focus-visible, input:focus-visible, canvas:focus-visible {
 .medical-note b, .fun-note b { display: block; margin-bottom: 2px; color: var(--ink); }
 .medical-note svg, .fun-note svg { flex: none; }
 .lesson-button { width: 100%; min-height: 42px; margin-top: 14px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 10px; background: linear-gradient(110deg, #ed8a72, #e87868); color: white; cursor: pointer; box-shadow: 0 9px 20px rgba(208,90,70,.16); font-size: 11px; }
+.activity-button {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+  padding: 6px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #bfd1c2;
+  border-radius: 10px;
+  background: #eff5ec;
+  color: #315442;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.activity-button span { display: inline-flex; align-items: center; gap: 7px; text-align: start; }
+.activity-button:hover { border-color: #365b47; background: #e6ede2; }
 .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
 .action-grid button { min-height: 36px; border: 1px solid #c9b3df; border-radius: 9px; background: rgba(255,255,255,.18); display: flex; gap: 8px; align-items: center; justify-content: center; color: #8062b6; cursor: pointer; font-size: 10px; }
 .action-grid button:nth-child(2) { border-color: #bdcfaa; color: #789067; }
@@ -686,7 +705,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 /* Chevrons and arrows point the reading direction. */
 [dir="rtl"] .view-all svg,
 [dir="rtl"] .learning-cards article > button:not(.organ-card-image) svg,
-[dir="rtl"] .lesson-button svg { transform: scaleX(-1); }
+[dir="rtl"] .lesson-button svg,
+[dir="rtl"] .activity-button > svg { transform: scaleX(-1); }
 
 /* Scripts with taller glyphs need a little more room than the Latin display face. */
 :lang(hi) .organ-item b, :lang(ar) .organ-item b { line-height: 1.35; }
@@ -934,6 +954,8 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .course-list button:hover, .study-index button:hover { border-color: var(--study-green); }
 .course-list span > strong { display: block; font: 600 20px var(--font-serif), serif; }
 .course-list small, .study-index small { display: block; margin-top: 3px; color: var(--study-ink-muted); }
+.course-list .course-status { color: #8c5a2b; font-weight: 600; }
+.course-list .course-status.completed { color: var(--study-green); }
 .course-list svg { margin-inline-start: auto; flex: none; color: var(--study-green); }
 .course-return { margin-bottom: 16px; }
 .course-progress { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; margin-bottom: 16px; }
@@ -1039,6 +1061,49 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
   .pupil-route-arrow { top: calc(100% + 4px); left: 50%; transform: translateX(-50%) rotate(90deg); }
 }
 @media (prefers-reduced-motion: reduce) { .pupil-aperture { transition: none; } }
+
+.ear-experiment { max-width: 1020px; }
+.ear-lab {
+  display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); grid-template-areas: "question observation" "result observation";
+  column-gap: clamp(16px, 4vw, 46px);
+}
+.ear-observe {
+  grid-area: observation; min-width: 0; align-self: center; overflow: hidden;
+  border: 1px solid #dfd3c6; border-radius: 18px; background: #fffaf3;
+}
+.ear-stage {
+  position: relative; padding: 12px 12px 10px;
+  background: radial-gradient(ellipse at 54% 48%, #fff8ef, #efe3d7 88%);
+}
+.ear-stage svg { display: block; width: 100%; height: auto; }
+.ear-eardrum, .ear-ossicles { animation: ear-vibrate var(--freq, 1.2s) ease-in-out infinite; }
+.ear-wave-arc { animation: ear-wave var(--freq, 1.2s) ease-in-out infinite; }
+@keyframes ear-vibrate {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(calc(var(--amp, 0.5) * 3px)); }
+}
+@keyframes ear-wave {
+  0%, 100% { opacity: calc(.4 + var(--amp, 0.5) * .35); }
+  50% { opacity: calc(.75 + var(--amp, 0.5) * .25); }
+}
+.ear-zone-badge {
+  margin: 4px auto 0; width: fit-content; max-width: 100%; padding: 5px 12px;
+  border-radius: 999px; background: #fffdf9; border: 1px solid var(--line);
+  color: #463a35; font-size: 13px; font-weight: 650; text-align: center;
+}
+.ear-controls { display: grid; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); color: #254533; }
+.ear-control-row { display: grid; gap: 3px; }
+.ear-control-row label { font-weight: 700; }
+.ear-control-row input { width: 100%; min-height: 36px; margin: 0; accent-color: var(--study-green); cursor: pointer; }
+.ear-control-row input:disabled { cursor: default; }
+.ear-experiment input:focus-visible { outline: 2px solid #694bb0; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .ear-lab { grid-template-columns: minmax(0, 1fr); grid-template-areas: "question" "observation" "result"; }
+  .ear-observe { margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-eardrum, .ear-ossicles, .ear-wave-arc { animation: none; }
+}
 
 .library-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .library-search, .library-filters select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf3; }
@@ -1195,6 +1260,29 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .comparison-visual.organ-card-image { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .comparison-visual.organ-card-image > img:not(:only-child) { width: calc(50% - 4px); height: auto; max-height: 100%; }
 .modal-figure.comparison-illustration { width: min(100%, 320px, 42dvh); margin: 0 auto 12px; }
+.comparison-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-end: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7eee4;
+}
+.comparison-picker label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.comparison-picker select {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffdf9;
+  color: var(--ink);
+  font-size: 14px;
+}
 
 .organ-comparison { table-layout: fixed; width: 100%; border-collapse: collapse; text-align: start; }
 .organ-comparison tr > :first-child { width: 25%; }
@@ -1357,7 +1445,7 @@ button.organ-card-image:focus-visible { outline: 2px solid #8b6fc4; outline-offs
 .quiz-model-choices button[data-result="correct"] { background: #295c39; color: #fff; }
 .quiz-model-choices button[data-result="incorrect"] { background: #973e37; color: #fff; }
 .quiz-meta small { max-width: 34ch; }
-.learning-modal :is(button,input):focus-visible,
+.learning-modal :is(button,input,select):focus-visible,
 .favorite-control:focus-visible,
 .quiz-model-choices button:focus-visible,
 .viewer-shell canvas:focus-visible {

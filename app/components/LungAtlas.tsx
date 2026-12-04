@@ -9,9 +9,10 @@ import { LearningPage } from "./LearningPages";
 
 const [, ...deeperLayers] = lungAtlasLayers;
 
-export function LungAtlas({ layer, locale, onLayer, onBack }: {
+export function LungAtlas({ layer, locale, backLabel, onLayer, onBack }: {
   layer: LungAtlasLayer;
   locale: string;
+  backLabel?: string;
   onLayer: (layer: LungAtlasLayer) => void;
   onBack: () => void;
 }) {
@@ -31,7 +32,7 @@ export function LungAtlas({ layer, locale, onLayer, onBack }: {
       <div lang={copy.lang} dir="ltr">
         <div className="lung-atlas-navigation">
           <div className="study-actions">
-            <button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden />{copy.back}</button>
+            <button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden />{backLabel ?? copy.back}</button>
           </div>
           <nav aria-label={copy.levels}>
             <ol className="lung-atlas-levels">

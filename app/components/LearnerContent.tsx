@@ -10,12 +10,19 @@ import { learnerNameLimit } from "../lib/learner";
 import { OrganArt } from "./OrganArt";
 import { StudyBackupControls } from "./StudyBackupControls";
 
-export function ProfileContent({ copy, locale, name, completed, total, favorites, favoritesLabel, storageError, onSave, onFavorites, onRestore }: {
+export function ProfileContent({
+  copy, locale, name, completed, total, pathwaysLabel, pathwaysCompleted, pathwaysTotal, mapLabel, mapScore, favorites, favoritesLabel, storageError, onSave, onFavorites, onRestore,
+}: {
   copy: InteractionCopy;
   locale: string;
   name: string;
   completed: number;
   total: number;
+  pathwaysLabel: string;
+  pathwaysCompleted: number;
+  pathwaysTotal: number;
+  mapLabel: string;
+  mapScore: string;
   favorites: number;
   favoritesLabel: string;
   storageError: string;
@@ -29,6 +36,8 @@ export function ProfileContent({ copy, locale, name, completed, total, favorites
     <div className="profile-content">
       <dl className="profile-stats">
         <div><dt>{copy.completed}</dt><dd>{completed} / {total}</dd></div>
+        <div><dt>{pathwaysLabel}</dt><dd>{pathwaysCompleted} / {pathwaysTotal}</dd></div>
+        <div><dt>{mapLabel}</dt><dd>{mapScore}</dd></div>
         <div><dt>{favoritesLabel}</dt><dd>{favorites}</dd></div>
       </dl>
       <form onSubmit={(event) => {

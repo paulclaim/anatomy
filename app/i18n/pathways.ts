@@ -1,7 +1,7 @@
 import type { OrganId } from "../lib/anatomy-data";
 import type { Narration } from "../lib/narration";
 
-export const pathwayIds = ["circulation", "digestion", "senses", "kidney-filtration", "blood-sugar", "cooling"] as const;
+export const pathwayIds = ["circulation", "digestion", "senses", "kidney-filtration", "blood-sugar", "cooling", "reflex", "fat-digestion", "hearing"] as const;
 export type PathwayId = (typeof pathwayIds)[number];
 
 export function isPathwayId(value: unknown): value is PathwayId {
@@ -492,6 +492,228 @@ const pathways: Record<PathwayId, PathwaySpec> = {
       prompt: "从肌肉运动产生热量开始，到汗液蒸发，依次点击四个步骤。",
       tryAgain: "看看正确顺序，再试一次。",
       source: "资料来源 · PubMed《运动中的体温调节》",
+    },
+  },
+  reflex: {
+    loop: false,
+    stops: [
+      { organ: "skin", phase: "sensory" },
+      { organ: "spinal-cord", phase: "motor" },
+      { organ: "muscles", phase: "motor" },
+      { organ: "skeleton", phase: "motor" },
+    ],
+    choices: [2, 0, 3, 1],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://www.ninds.nih.gov/health-information/public-education/brain-basics",
+    en: {
+      title: "How skin, spinal cord, and muscles pull away fast",
+      intro: "Touch something very hot and your hand jerks back before you even think—follow the spinal reflex shortcut.",
+      routeLabel: "Route of a protective withdrawal reflex",
+      stops: [
+        {
+          name: "Skin senses dangerous heat",
+          detail: "Heat and pain receptors in your fingertips spot the danger right away and send an urgent nerve signal toward your spine.",
+        },
+        {
+          name: "Spinal cord triggers a reflex",
+          detail: "Instead of waiting for your brain to think it over, the spinal cord immediately sends a pull-back command while also forwarding the alert upward.",
+        },
+        {
+          name: "Muscles pull on tendons",
+          detail: "Bending muscles in your arm shorten rapidly, pulling on tendons anchored across your joints.",
+        },
+        {
+          name: "Bones swing away from danger",
+          detail: "Your forearm bones pivot at the elbow so your hand lifts off the hot surface. Moments later, your brain receives the heat message.",
+        },
+      ],
+      legend: [
+        { phase: "sensory", label: "Warning signal in" },
+        { phase: "motor", label: "Reflex action out" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "When a finger touches a hot lid, how does your body pull back in a split second? Tap the four steps in order.",
+      tryAgain: "Check the order and try again.",
+      source: "Source · NIH National Institute of Neurological Disorders and Stroke",
+    },
+    zh: {
+      title: "皮肤、脊髓和肌肉怎样完成快速缩手",
+      intro: "不小心碰到烫手的水壶盖时，还没来得及思考手就缩回来了——看看脊髓怎样抢先完成保护反射。",
+      routeLabel: "保护性缩手反射路线",
+      stops: [
+        {
+          name: "皮肤感到滚烫危险",
+          detail: "手指皮肤里的温度与痛觉感受器立刻察觉到危险高温，沿感觉神经把信号急送往脊髓。",
+        },
+        {
+          name: "脊髓直接发出反射指令",
+          detail: "信号一进脊髓，脊髓不等大脑慢慢分析，就抢先发出“快缩手”的命令；同时信号也继续往上报告大脑。",
+        },
+        {
+          name: "肌肉迅速收缩牵拉",
+          detail: "手臂上的屈肌接到指令后立刻收缩变短，通过肌腱产生向后抽手的拉力。",
+        },
+        {
+          name: "骨骼转动撤离热源",
+          detail: "前臂骨绕肘关节迅速弯起，手立刻离开热源。紧接着大脑才收到“好烫”的感觉，提醒你小心。",
+        },
+      ],
+      legend: [
+        { phase: "sensory", label: "危险信号传入" },
+        { phase: "motor", label: "反射动作传出" },
+      ],
+      quiz: "给快速缩手反射排序",
+      prompt: "手指碰到滚烫锅盖时，身体怎样一瞬间缩回来？按先后顺序点击四步。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · 美国国家神经疾病和中风研究所",
+    },
+  },
+  "fat-digestion": {
+    loop: false,
+    stops: [
+      { organ: "stomach", phase: "digest" },
+      { organ: "gallbladder", phase: "digest" },
+      { organ: "pancreas", phase: "supply" },
+      { organ: "intestine", phase: "supply" },
+    ],
+    choices: [3, 1, 0, 2],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+    en: {
+      title: "How stomach, gallbladder, and pancreas digest fats",
+      intro: "Oils do not mix easily with water—see how your stomach, gallbladder, pancreas, and gut break down a rich meal.",
+      routeLabel: "Step-by-step fat digestion",
+      stops: [
+        {
+          name: "Stomach churns the meal",
+          detail: "Strong stomach walls mix food with gastric juices into thick chyme and release small portions into the first part of the small intestine.",
+        },
+        {
+          name: "Gallbladder squeezes bile",
+          detail: "The gallbladder contracts and sends stored, concentrated bile into the small intestine, breaking large fat globs into tiny droplets.",
+        },
+        {
+          name: "Pancreas sends fat enzymes",
+          detail: "The pancreas delivers digestive enzymes down its duct so lipase can snip those tiny fat droplets into absorbable pieces.",
+        },
+        {
+          name: "Small intestine absorbs fats",
+          detail: "Tiny finger-like villi in the small intestine absorb the digested fats and pass them onward to fuel your body.",
+        },
+      ],
+      legend: [
+        { phase: "digest", label: "Mix and break apart" },
+        { phase: "supply", label: "Digest and absorb" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "Follow a meal with healthy oils from the stomach into the gut. Tap the four steps in order.",
+      tryAgain: "Check the order and try again.",
+      source: "Source · NIH National Institute of Diabetes and Digestive and Kidney Diseases",
+    },
+    zh: {
+      title: "胃、胆囊和胰腺怎样消化油脂",
+      intro: "油和水很难混在一起——看看胃、胆囊、胰腺和肠道怎样接力把食物里的油脂拆开并吸收。",
+      routeLabel: "油脂消化与吸收路线",
+      stops: [
+        {
+          name: "胃把食物搅成食糜",
+          detail: "胃壁有力地蠕动，把食物和胃液充分搅拌成食糜，再分批送进小肠的起点十二指肠。",
+        },
+        {
+          name: "胆囊挤出浓缩胆汁",
+          detail: "胆囊收缩，把肝脏制造并存起来的浓缩胆汁送入小肠，把大油滴打散成无数微小的油珠。",
+        },
+        {
+          name: "胰腺送出脂肪酶",
+          detail: "胰腺顺着胰管送出消化酶，其中的脂肪酶专门把被打散的小油珠进一步拆成更小的分子。",
+        },
+        {
+          name: "小肠吸收拆好的养分",
+          detail: "小肠内壁的绒毛把拆解后的脂肪酸吸收进体内，变成身体储存能量和建造细胞膜的材料。",
+        },
+      ],
+      legend: [
+        { phase: "digest", label: "搅拌与乳化打散" },
+        { phase: "supply", label: "酶解与吸收利用" },
+      ],
+      quiz: "给消化油脂的步骤排序",
+      prompt: "食物里的油脂进入身体后怎样被一步步拆解吸收？按先后顺序点击四步。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · 美国国家糖尿病、消化和肾脏疾病研究所",
+    },
+  },
+  hearing: {
+    loop: false,
+    stops: [
+      { organ: "ear", phase: "sensory" },
+      { organ: "brain", phase: "sensory" },
+      { organ: "spinal-cord", phase: "motor" },
+      { organ: "muscles", phase: "motor" },
+    ],
+    choices: [1, 3, 2, 0],
+    order: [0, 1, 2, 3],
+    sourceUrl: "https://www.nidcd.nih.gov/health/how-do-we-hear",
+    en: {
+      title: "How ears, brain, and muscles turn sound into action",
+      intro: "Hear someone call your name and turn your head—follow sound waves as they turn into nerve signals and movement.",
+      routeLabel: "From sound waves to turning your head",
+      stops: [
+        {
+          name: "Ear turns sound into signals",
+          detail: "Sound waves vibrate your eardrum and three tiny ear bones, then snail-shaped cochlear hair cells turn those ripples into electrical nerve signals.",
+        },
+        {
+          name: "Brain recognizes the voice",
+          detail: "Auditory centers in your brain decode the words and compare left and right timing to tell which direction the call came from.",
+        },
+        {
+          name: "Spinal cord relays the command",
+          detail: "Once your brain decides to look, motor instructions travel down the spinal cord toward the nerves controlling your neck.",
+        },
+        {
+          name: "Muscles turn your head",
+          detail: "Neck muscles contract on one side and relax on the other, gently turning your head toward your friend.",
+        },
+      ],
+      legend: [
+        { phase: "sensory", label: "Hear and understand" },
+        { phase: "motor", label: "Send and move" },
+      ],
+      quiz: "Put the steps in order",
+      prompt: "Someone calls your name from across the room. How does sound lead to turning your head? Tap the four steps in order.",
+      tryAgain: "Check the order and try again.",
+      source: "Source · NIH National Institute on Deafness and Other Communication Disorders",
+    },
+    zh: {
+      title: "耳朵、大脑和肌肉怎样听声辨位",
+      intro: "听到有人叫你名字时立刻转过头去——跟着声波变成神经信号，再变成转头的动作。",
+      routeLabel: "从听到声音到转头回应",
+      stops: [
+        {
+          name: "耳朵把声波转成电信号",
+          detail: "声波振动鼓膜，经三块听小骨放大后传进耳蜗，耳蜗把液体波动变成听神经里的电信号。",
+        },
+        {
+          name: "大脑听懂声音并辨别方向",
+          detail: "大脑听觉中枢解码出“有人叫我”，还通过对比左右耳听到的微小时间差，判断出声音从哪边传来。",
+        },
+        {
+          name: "脊髓向下接力转头指令",
+          detail: "大脑决定转头看看后，把运动指令沿着脊髓向下传到控制颈部的神经通路。",
+        },
+        {
+          name: "肌肉收缩带动转头",
+          detail: "颈部两侧的肌肉一紧一松互相配合，牵拉骨骼平稳地把头转向声音传来的方向。",
+        },
+      ],
+      legend: [
+        { phase: "sensory", label: "听见与辨别" },
+        { phase: "motor", label: "指令与动作" },
+      ],
+      quiz: "给听声辨位排序",
+      prompt: "听到远方有人喊你并转头看过去，身体怎样接力配合？按先后顺序点击四步。",
+      tryAgain: "看看正确顺序，再试一次。",
+      source: "资料来源 · 美国国家耳聋和其他交流障碍研究所",
     },
   },
 };

@@ -40,6 +40,8 @@ jobs:
       - name: Lint application and test deployment protections
         run: |
           npm run lint
+          npm run i18n:audit
+          npm run test:unit
           npm run test:deploy
 
       - name: Build static pages

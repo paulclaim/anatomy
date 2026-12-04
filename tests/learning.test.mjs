@@ -39,6 +39,7 @@ test("each localized course can read its steps and quiz the same structure the c
       const [work, structure] = lessonQuestions(organ, organs, code, copy);
       assert.equal(steps.length, 3);
       assert.equal(steps[1].image, "location");
+      assert.deepEqual(steps[2].parts, organ.hotspots);
       assert.ok(steps[2].parts.some(({ label }) => label === structure.correct), `${code}:${organ.id}`);
       assert.ok(stepNarration(organ, steps[2], 2).text.includes(structure.correct));
       for (const item of [work, structure]) {
@@ -108,6 +109,32 @@ test("the pupil experiment deep link belongs to the eye lesson only", () => {
   }
 });
 
+test("the hearing experiment belongs to the ear lesson only and maps pitch monotonically from apex to base", async () => {
+  const { cochleaResonancePosition, cochleaSpiralPoint, earFeedbackNarration, earQuestionNarration, getEarExperiment } =
+    await import("../app/i18n/ear-experiment.ts");
+  const link = readStudyLocation("?view=lessons&lesson=ear&experiment=hearing");
+  assert.equal(link.courseId, "ear");
+  assert.equal(link.experiment, "hearing");
+  for (const url of [
+    "?view=lessons&lesson=ear&experiment=pupil",
+    "?view=lessons&lesson=eyeball&experiment=hearing",
+    "?view=systems&lesson=ear&experiment=hearing",
+  ]) {
+    assert.equal(readStudyLocation(url).experiment, null, url);
+  }
+  const lowPos = cochleaResonancePosition(0);
+  const midPos = cochleaResonancePosition(50);
+  const highPos = cochleaResonancePosition(100);
+  assert.ok(lowPos > midPos && midPos > highPos);
+  assert.ok(cochleaSpiralPoint(lowPos).x > 0 && cochleaSpiralPoint(highPos).x > 0);
+  for (const locale of ["zh", "en", "ja"]) {
+    const copy = getEarExperiment(locale);
+    assert.equal(copy.speechLang, locale === "zh" ? "zh-CN" : "en-US");
+    assert.ok(earQuestionNarration(copy).text.includes(copy.question));
+    assert.ok(earFeedbackNarration(copy, "base").text.includes(copy.explanation));
+  }
+});
+
 test("the elbow activity opens only in Systems and dragging respects the elbow range", async () => {
   const { elbowDiagram, elbowDragAngle, elbowGripPoint, elbowPointerAngle, moveElbowFlexion } = await import("../app/lib/elbow-motion.ts");
   assert.equal(readStudyLocation("?view=systems&system=elbow-motion").systemView, "elbow-motion");
@@ -163,7 +190,8 @@ test("every lung atlas marker has a position, a local image, and an explanation 
 });
 
 test("each specimen has a different, valid comparison and a localized function sequence", async () => {
-  const { comparisonReference, organIds } = await import("../app/lib/anatomy-data.ts");
+  const { access } = await import("node:fs/promises");
+  const { comparisonIllustrations, comparisonReference, organIds } = await import("../app/lib/anatomy-data.ts");
   const { getFunctionFlow } = await import("../app/i18n/function-flow.ts");
   assert.deepEqual(Object.keys(comparisonReference).sort(), [...organIds].sort());
   assert.equal(comparisonReference.brain, "eyeball");
@@ -171,6 +199,8 @@ test("each specimen has a different, valid comparison and a localized function s
   for (const id of organIds) {
     assert.notEqual(comparisonReference[id], id);
     assert.ok(organIds.includes(comparisonReference[id]));
+    assert.equal(comparisonIllustrations[id], comparisonReference[id]);
+    await access(new URL(`../public/anatomy/${id}/compare.webp`, import.meta.url));
   }
   for (const { code } of locales) {
     const sequences = organIds.map((id) => getFunctionFlow(code, id));

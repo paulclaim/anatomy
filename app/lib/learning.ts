@@ -83,7 +83,7 @@ export function lessonSteps(organ: Organ, t: UiDictionary, copy: LearningCopy, l
     { title: copy.overview, text: organ.childDescription ?? organ.description, image: "organ" },
     { title: t.info.location, text: locations?.[organ.id] ?? organ.location, image: "location" },
     { title: t.viewer.structures,
-      parts: organ.id === "heart" ? organ.hotspots : organ.hotspots.slice(0, 2), image: organ.id === "heart" ? "section" : "organ" },
+      parts: organ.hotspots, image: organ.id === "heart" ? "section" : "organ" },
   ];
 }
 

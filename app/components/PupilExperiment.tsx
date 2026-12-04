@@ -11,8 +11,9 @@ import { LearningPage } from "./LearningPages";
 const predictions = ["larger", "smaller"] as const;
 const brightest = 100;
 
-export function PupilExperiment({ copy, onBack, onPrepare, onAutoRead }: {
+export function PupilExperiment({ copy, backLabel, onBack, onPrepare, onAutoRead }: {
   copy: PupilExperimentCopy;
+  backLabel?: string;
   onBack: () => void;
   onPrepare: (item: Narration) => void;
   onAutoRead: (item: Narration) => void;
@@ -45,7 +46,7 @@ export function PupilExperiment({ copy, onBack, onPrepare, onAutoRead }: {
     <LearningPage title={copy.title} headingLang={copy.lang} className="pupil-experiment">
       <div lang={copy.lang} dir="ltr">
         <div className="study-actions course-return">
-          <button type="button" onClick={onBack}><ArrowLeft size={17} aria-hidden />{copy.back}</button>
+          <button type="button" onClick={onBack}><ArrowLeft size={17} aria-hidden />{backLabel ?? copy.back}</button>
         </div>
         <div className="pupil-lab">
           <div className="pupil-notes">

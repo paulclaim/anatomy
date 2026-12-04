@@ -27,6 +27,10 @@ export function readStudyLocation(search: string) {
   const systemView = page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null;
   const layer = params.get("layer");
   const courseId = page === "lessons" ? getOrgan("lesson") : null;
+  const experimentParam = params.get("experiment");
+  const experiment = page === "lessons" && (
+    (courseId === "eyeball" && experimentParam === "pupil") || (courseId === "ear" && experimentParam === "hearing")
+  ) ? (experimentParam as "pupil" | "hearing") : null;
   return {
     page,
     organId,
@@ -36,7 +40,7 @@ export function readStudyLocation(search: string) {
     systemView,
     lungLayer: systemView === "lung-atlas" ? (lungAtlasLayers.find((item) => item === layer) ?? "lungs") : null,
     courseId,
-    experiment: courseId === "eyeball" && params.get("experiment") === "pupil" ? "pupil" as const : null,
+    experiment,
     entryId: getOrgan("entry") ?? "heart",
     entryFocus: (page === "library" && (focus === "tissue" || focus === "conditions") ? focus : null) as LibraryFocus,
     noteId: getOrgan("note") ?? organId,
@@ -69,7 +73,10 @@ export function navigateStudy(location: StudyLocation) {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
     lesson: location.courseId,
-    experiment: location.page === "lessons" && location.courseId === "eyeball" ? location.experiment : null,
+    experiment: location.page === "lessons" && (
+      (location.courseId === "eyeball" && location.experiment === "pupil")
+      || (location.courseId === "ear" && location.experiment === "hearing")
+    ) ? location.experiment : null,
     system: location.page === "systems" ? location.systemView : null,
     layer: location.page === "systems" && location.systemView === "lung-atlas" ? location.lungLayer : null,
     review,
