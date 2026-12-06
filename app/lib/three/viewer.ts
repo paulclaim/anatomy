@@ -3,6 +3,17 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import gsap from "gsap";
 import type { Hotspot } from "../../i18n/merge";
 import { DEFAULT_SECTION, type SectionPlane } from "../anatomy-data";
+import {
+  constantToDepth,
+  defaultAxisForSection,
+  depthToConstant,
+  normalForAxis,
+  normalizedSectionConstant,
+  sectionBounds,
+  type SectionAxis,
+  type SectionSnapshot,
+  type Vec3Tuple,
+} from "../section-math";
 import { AnatomyAssetManager, setSectionCut, type LoadedOrgan } from "./loaders";
 import { HotspotLayer } from "./hotspots";
 
@@ -14,7 +25,7 @@ type ViewerCallbacks = {
   onPick?: (hotspot: Hotspot) => void;
   /** Authoring mode: a point on the mesh surface, in pivot space. */
   onAuthorPoint?: (point: { x: number; y: number; z: number }) => void;
-  onSectionChange: (enabled: boolean) => void;
+  onSectionChange: (state: SectionSnapshot) => void;
 };
 
 const DOT_PIXELS = 34;
@@ -26,9 +37,6 @@ const PLINTH_TOP = PLINTH_Y + 0.17;
  *  rather than an edge-on band across the background. */
 const HOME_CAMERA = { x: 0, y: 1.05, z: 8.2 };
 const HOME_TARGET = { x: 0, y: 0.02, z: 0 };
-/** Plane constant (pivot space) at which the section removes nothing: the
- *  fitted model never reaches past ±FIT_SIZE/2 along an axis. */
-const SECTION_CLEAR = 2.1;
 
 export class AnatomyViewer {
   private renderer: THREE.WebGLRenderer;
@@ -53,7 +61,11 @@ export class AnatomyViewer {
   private sectionPlane = new THREE.Plane();
   private sectionTarget = 0;
   private sectionHollow = false;
+  private organSection: SectionPlane = DEFAULT_SECTION;
+  private sectionAxis: SectionAxis = "coronal";
+  private sectionDepth = 50;
   private sectionTween: gsap.core.Tween | null = null;
+  private hotspotCutTimer: number | null = null;
   private sectionRay = new THREE.Raycaster();
   /** Writes depth only — used to resolve a fading organ to one surface. */
   private depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
@@ -309,14 +321,22 @@ export class AnatomyViewer {
     // Anchor the dots while the organ is still invisible, then play the intro.
     this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
+    this.clearHotspotCutTimer();
     this.sectionTween?.kill();
-    this.sectionPlane.normal.fromArray(section.normal);
-    this.sectionPlane.constant = section.constant;
-    this.sectionPlane.normalize();
-    this.sectionTarget = this.sectionPlane.constant;
+    this.sectionTween = null;
+    this.organSection = section;
+    const defaultAxis = defaultAxisForSection(section);
+    const unitNormal = normalForAxis(defaultAxis, section);
+    const halfExtents = this.currentHalfExtents();
+    const initialDepth = constantToDepth(normalizedSectionConstant(section), halfExtents, unitNormal, [15, 85]);
+    this.sectionAxis = defaultAxis;
+    this.sectionDepth = initialDepth;
+    this.sectionPlane.normal.fromArray(unitNormal);
+    this.sectionTarget = depthToConstant(initialDepth, halfExtents, unitNormal);
     this.sectionHollow = Boolean(section.hollow);
-    if (!this.crossSection) this.sectionPlane.constant = SECTION_CLEAR;
+    this.sectionPlane.constant = this.crossSection ? this.sectionTarget : sectionBounds(halfExtents, unitNormal).clear;
     this.applyClipping(this.crossSection);
+    this.emitSectionChange();
 
     const glow = this.scene.getObjectByName("organ-glow") as THREE.PointLight | undefined;
     glow?.color.set(accent);
@@ -577,13 +597,14 @@ export class AnatomyViewer {
 
   setQuizMode(enabled: boolean) {
     this.quizMode = enabled;
-    if (enabled && this.clipping) {
+    if (enabled && (this.crossSection || this.clipping)) {
+      this.clearHotspotCutTimer();
       this.sectionTween?.kill();
       this.sectionTween = null;
       this.crossSection = false;
-      this.sectionPlane.constant = SECTION_CLEAR;
+      this.sectionPlane.constant = this.currentClearConstant();
       this.applyClipping(false);
-      this.callbacks.onSectionChange(false);
+      this.emitSectionChange();
       this.resetView();
     }
     this.hotspots.setNumbered(enabled);
@@ -730,17 +751,43 @@ export class AnatomyViewer {
     return this.isolated;
   }
 
+  private currentHalfExtents(): Vec3Tuple {
+    const h = this.organ?.halfExtents;
+    return h ? [h.x, h.y, h.z] : [1.2, 1.2, 1.2];
+  }
+
+  private currentClearConstant(): number {
+    const n = this.sectionPlane.normal;
+    return sectionBounds(this.currentHalfExtents(), [n.x, n.y, n.z]).clear;
+  }
+
+  private emitSectionChange() {
+    this.callbacks.onSectionChange({
+      enabled: this.crossSection,
+      axis: this.sectionAxis,
+      depth: this.sectionDepth,
+    });
+  }
+
+  private clearHotspotCutTimer() {
+    if (this.hotspotCutTimer !== null) {
+      window.clearTimeout(this.hotspotCutTimer);
+      this.hotspotCutTimer = null;
+    }
+  }
+
   toggleCrossSection() {
     if (this.quizMode) return;
+    this.clearHotspotCutTimer();
     this.crossSection = !this.crossSection;
     const on = this.crossSection;
-    this.callbacks.onSectionChange(on);
+    this.emitSectionChange();
     if (on) this.applyClipping(true);
     this.sectionTween?.kill();
     // Slide the cut in from outside the organ, or back out before clipping is
     // released — both directions animate.
     this.sectionTween = gsap.to(this.sectionPlane, {
-      constant: on ? this.sectionTarget : SECTION_CLEAR,
+      constant: on ? this.sectionTarget : this.currentClearConstant(),
       duration: 0.85,
       ease: "power2.inOut",
       onUpdate: () => (this.dirty = true),
@@ -750,6 +797,59 @@ export class AnatomyViewer {
       },
     });
     this.busy(0.95);
+  }
+
+  setSectionAxis(axis: SectionAxis) {
+    if (!this.crossSection || this.quizMode) return;
+    this.clearHotspotCutTimer();
+    this.sectionTween?.kill();
+    this.sectionTween = null;
+    const halfExtents = this.currentHalfExtents();
+    const unitNormal = normalForAxis(axis, this.organSection);
+    const isDefaultAxis = defaultAxisForSection(this.organSection) === axis;
+    const presetConstant = isDefaultAxis ? normalizedSectionConstant(this.organSection) : 0;
+    const nextDepth = constantToDepth(presetConstant, halfExtents, unitNormal, [15, 85]);
+    const nextTarget = depthToConstant(nextDepth, halfExtents, unitNormal);
+    this.sectionAxis = axis;
+    this.sectionDepth = nextDepth;
+    this.sectionTarget = nextTarget;
+    this.sectionPlane.normal.fromArray(unitNormal);
+    this.sectionPlane.constant = sectionBounds(halfExtents, unitNormal).start;
+    this.applyClipping(true);
+    this.emitSectionChange();
+    this.sectionTween = gsap.to(this.sectionPlane, {
+      constant: nextTarget,
+      duration: 0.42,
+      ease: "power2.out",
+      onUpdate: () => (this.dirty = true),
+      onComplete: () => {
+        this.sectionTween = null;
+      },
+    });
+    this.busy(0.5);
+  }
+
+  setSectionDepth(depth: number) {
+    if (!this.crossSection || this.quizMode) return;
+    const clamped = Math.round(THREE.MathUtils.clamp(depth, 0, 100));
+    this.sectionTween?.kill();
+    this.sectionTween = null;
+    const halfExtents = this.currentHalfExtents();
+    const n = this.sectionPlane.normal;
+    const nextConstant = depthToConstant(clamped, halfExtents, [n.x, n.y, n.z]);
+    this.sectionDepth = clamped;
+    this.sectionTarget = nextConstant;
+    this.sectionPlane.constant = nextConstant;
+    this.dirty = true;
+    this.clearHotspotCutTimer();
+    this.hotspotCutTimer = window.setTimeout(() => {
+      this.hotspotCutTimer = null;
+      if (this.clipping && !this.disposed) {
+        this.hotspots.setSection(this.sectionPlane, this.cutAwayHotspots());
+        this.dirty = true;
+      }
+    }, 90);
+    this.emitSectionChange();
   }
 
   private applyClipping(enabled: boolean) {
@@ -820,6 +920,7 @@ export class AnatomyViewer {
     this.disposed = true;
     this.loadRequest += 1;
     cancelAnimationFrame(this.frame);
+    this.clearHotspotCutTimer();
     this.sectionTween?.kill();
     gsap.killTweensOf(this.camera.position);
     this.controls.removeEventListener("start", this.onControlStart);

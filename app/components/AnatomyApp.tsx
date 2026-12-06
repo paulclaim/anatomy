@@ -869,13 +869,16 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       </ModalDialog>}
       {modal === "compare" && <ModalDialog title={modalComparisonTitle} closeLabel={t.compare.close}
         className="wide" onClose={() => { setModal(null); setCompareSelection(null); }}>
-        {hasModalComparisonIllustration && (
-          <figure className="modal-figure comparison-illustration">
-            <OrganArt organ={organ} asset="compare" alt={modalComparisonTitle} size={720} />
-          </figure>
-        )}
-        <OrganComparison organ={organ} reference={modalReference} options={organs}
-          onSelectReference={(target) => setCompareSelection({ base: organId, target })} t={t} />
+        <OrganComparison
+          organ={organ}
+          reference={modalReference}
+          options={organs}
+          locale={locale.code}
+          hasComparisonIllustration={hasModalComparisonIllustration}
+          comparisonTitle={modalComparisonTitle}
+          onSelectReference={(target) => setCompareSelection({ base: organId, target })}
+          t={t}
+        />
       </ModalDialog>}
       {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
         <ProfileContent copy={actions} locale={locale.code} name={learner.name}

@@ -54,6 +54,8 @@ export type LoadedOrgan = {
   url: string;
   /** Hotspot space: the fitted model, centred on the origin, spanning FIT_SIZE. */
   pivot: THREE.Group;
+  /** Half-extents of the fitted model in pivot space (before pivot rotation). */
+  halfExtents: THREE.Vector3;
   meshes: THREE.Mesh[];
   mixer: THREE.AnimationMixer | null;
 };
@@ -118,6 +120,7 @@ export class AnatomyAssetManager {
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     const scale = FIT_SIZE / Math.max(size.x, size.y, size.z, 0.001);
+    const halfExtents = size.clone().multiplyScalar(scale * 0.5);
     model.scale.setScalar(scale);
     model.position.copy(center.multiplyScalar(-scale));
 
@@ -195,7 +198,7 @@ export class AnatomyAssetManager {
       gltf.animations.forEach((clip) => mixer?.clipAction(clip).play());
     }
 
-    const loaded = { url, pivot, meshes, mixer };
+    const loaded = { url, pivot, halfExtents, meshes, mixer };
     if (this.disposed) {
       this.destroy(loaded);
       throw new Error("The model loader was disposed.");

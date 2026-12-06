@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   Box,
   CircleDashed,
@@ -20,6 +20,7 @@ import type { ViewerCopy } from "../i18n/viewer";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
 import type { AnatomyViewer } from "../lib/three/viewer";
+import type { SectionSnapshot } from "../lib/section-math";
 import { prefersIllustratedView, subscribeToViewPreference, type ViewMode } from "../lib/illustrated-view";
 import { describeStructure, type Narration } from "../lib/narration";
 
@@ -58,6 +59,7 @@ function useAuthoringFlag() {
 export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, mode, onModeChange, keyboardHint, autoRotate, onAutoRotate, compare, onCompare, quizActive, reviewId, onQuizExit, childrenMode, onStructureSelect, onOrganClick, onNarrate, onRead }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const modelHintId = useId();
+  const sectionSliderId = useId();
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const organRef = useRef(organ);
@@ -82,7 +84,11 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
   const twoDimensional = showDiagram || status === "illustration" || status === "error" || (quizActive && presentation !== "model");
   const diagramSpot = organ.hotspots.find((spot) => spot.id === diagramSelection);
   const [activeTool, setActiveTool] = useState<string | null>(null);
-  const [sectionActive, setSectionActive] = useState(false);
+  const [sectionState, setSectionState] = useState<SectionSnapshot>({
+    enabled: false,
+    axis: "coronal",
+    depth: 50,
+  });
 
   // Opt-in coordinate probe for placing hotspots — not a user-facing feature.
   const authoring = useAuthoringFlag();
@@ -182,7 +188,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
           },
           onPick: (hotspot) => pickRef.current(hotspot),
           onAuthorPoint: (point) => authorRef.current(point),
-          onSectionChange: setSectionActive,
+          onSectionChange: setSectionState,
         });
         viewerRef.current = viewer;
         canvas = mount.querySelector("canvas");
@@ -242,7 +248,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
   const showModel = () => {
     setLoad({ id: organ.id, status: "loading", progress: 0 });
     setActiveTool(null);
-    setSectionActive(false);
+    setSectionState((current) => ({ ...current, enabled: false }));
     onModeChange("model");
   };
 
@@ -284,7 +290,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
 
       {!twoDimensional && <div className="viewer-tools" aria-label={t.tools.label}>
         {tools.map(({ id, label, icon: Icon }) => {
-          const pressed = id === "section" ? sectionActive : activeTool === id || (id === "compare" && compare);
+          const pressed = id === "section" ? sectionState.enabled : activeTool === id || (id === "compare" && compare);
           return (
             <button
               key={id}
@@ -302,6 +308,44 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
           );
         })}
       </div>}
+
+      {sectionState.enabled && !quizActive && !twoDimensional && status === "ready" && (
+        <div className="section-controls" role="region" aria-label={copy.sectionControls}>
+          <div className="section-axes" role="group" aria-label={copy.sectionPlane}>
+            {(
+              [
+                ["coronal", copy.axisCoronal],
+                ["sagittal", copy.axisSagittal],
+                ["axial", copy.axisAxial],
+              ] as const
+            ).map(([axis, label]) => (
+              <button
+                key={axis}
+                type="button"
+                aria-pressed={sectionState.axis === axis}
+                onClick={() => viewerRef.current?.setSectionAxis(axis)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="section-depth">
+            <label htmlFor={sectionSliderId}>{copy.sectionDepth}</label>
+            <input
+              id={sectionSliderId}
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={sectionState.depth}
+              aria-valuetext={format(copy.depthValue, { depth: String(sectionState.depth) })}
+              style={{ "--slider-progress": `${sectionState.depth}%` } as CSSProperties}
+              onChange={(event) => viewerRef.current?.setSectionDepth(event.currentTarget.valueAsNumber)}
+            />
+            <output htmlFor={sectionSliderId}>{sectionState.depth}%</output>
+          </div>
+        </div>
+      )}
 
       {!quizActive && !twoDimensional && (
       <aside className="tip-note" aria-label={t.viewer.tip}>

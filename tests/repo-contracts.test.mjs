@@ -22,6 +22,7 @@ import {
   pathwayStopNarration,
 } from "../app/i18n/pathways.ts";
 import { getPupilExperiment } from "../app/i18n/pupil-experiment.ts";
+import { getScaleComparisonCopy } from "../app/i18n/scale-comparison.ts";
 import { organIds, organStructures } from "../app/lib/anatomy-data.ts";
 import { bodyMapPoints } from "../app/lib/body-map-quiz.ts";
 import { AnatomyApp } from "../app/components/AnatomyApp.tsx";
@@ -223,6 +224,7 @@ test("bilingual modules align lang and speechLang and fall back to English", () 
   const langModules = [
     ["elbow-motion", getElbowCopy],
     ["lung-atlas", getLungAtlasCopy],
+    ["scale-comparison", getScaleComparisonCopy],
   ];
 
   for (const code of ["en", "zh", "ja"]) {
