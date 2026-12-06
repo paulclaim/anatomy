@@ -185,8 +185,8 @@ test("body map narration helpers prefer childDescription when childrenMode is on
 });
 
 test("functionStepNarration returns localized step text and BCP-47 lang across locales", async () => {
-  for (const code of ["zh", "en", "ja", "ar"]) {
-    const expectedLang = locales.find((entry) => entry.code === code).intl.replace("_", "-");
+  for (const { code, intl } of locales) {
+    const expectedLang = intl.replace("_", "-");
     const { organs: content } = await getDictionary(code);
     const lungs = buildOrgans(content).find(({ id }) => id === "lungs");
     const flow = getFunctionFlow(code, "lungs");

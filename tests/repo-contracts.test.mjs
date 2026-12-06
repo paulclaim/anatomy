@@ -78,6 +78,7 @@ test("deploy/remote-deploy.py LOCALES and MODELS match app config and every publ
   const deployLocales = extractPythonStringTuple(receiverSource, "LOCALES");
   const deployModels = extractPythonStringTuple(receiverSource, "MODELS");
 
+  assert.deepEqual(locales.map(({ code }) => code), ["en", "zh"]);
   assert.deepEqual([...deployLocales].sort(), locales.map(({ code }) => code).sort());
   assert.deepEqual([...deployModels].sort(), [...organIds].sort());
 
@@ -188,7 +189,7 @@ test("package.json test:unit executes every unit test file under tests/", async 
   }
 });
 
-test("all system pathways enforce non-trivial quiz permutations, HTTPS sources, and 12-locale fallback", () => {
+test("all system pathways enforce non-trivial quiz permutations, HTTPS sources, and English fallback", () => {
   for (const id of pathwayIds) {
     const en = getPathway(id, "en");
     assert.match(en.sourceUrl, /^https:\/\//, `${id}: invalid sourceUrl`);
@@ -196,7 +197,7 @@ test("all system pathways enforce non-trivial quiz permutations, HTTPS sources, 
     assert.notDeepEqual([...en.choices], [...en.order], `${id}: choices must not equal order`);
     assert.notDeepEqual([...en.choices], [0, 1, 2, 3], `${id}: choices must not be identity [0,1,2,3]`);
 
-    for (const { code } of locales) {
+    for (const code of ["en", "zh", "ja"]) {
       const p = getPathway(id, code);
       const expectedSpeech = code === "zh" ? "zh-CN" : "en-US";
       assert.equal(p.speechLang, expectedSpeech, `${id}:${code}:speechLang`);
@@ -211,7 +212,7 @@ test("all system pathways enforce non-trivial quiz permutations, HTTPS sources, 
   }
 });
 
-test("all bilingual fallback modules strictly align lang and speechLang across all 12 locales", () => {
+test("bilingual modules align lang and speechLang and fall back to English", () => {
   const speechModules = [
     ["child-care", getChildCareUi],
     ["ear-experiment", getEarExperiment],
@@ -224,7 +225,7 @@ test("all bilingual fallback modules strictly align lang and speechLang across a
     ["lung-atlas", getLungAtlasCopy],
   ];
 
-  for (const { code } of locales) {
+  for (const code of ["en", "zh", "ja"]) {
     const expectedLang = code === "zh" ? "zh" : "en";
     const expectedSpeech = code === "zh" ? "zh-CN" : "en-US";
     for (const [name, getter] of speechModules) {

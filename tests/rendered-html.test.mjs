@@ -35,20 +35,24 @@ test("Chinese page server-renders children's explanations and accessible listeni
   assert.doesNotMatch(html, /Building your site|Your site is taking shape/);
 });
 
-test("English supports children's explanations; other locales retain their translated content", async () => {
-  const english = await (await render("/en")).text();
+test("English supports children's explanations and the language picker contains only English and Simplified Chinese", async () => {
+  const response = await render("/en");
+  assert.equal(response.status, 200);
+  const english = await response.text();
+  assert.match(english, /lang="en"/);
   assert.match(english, /Your heart is like a little pump/);
   assert.match(english, /Read aloud/);
-  const japanese = await (await render("/ja")).text();
-  assert.match(japanese, /lang="ja"/);
-  assert.match(japanese, /読み上げる/);
-  assert.doesNotMatch(japanese, /class="narration-modes"/);
-  const arabic = await (await render("/ar")).text();
-  assert.match(arabic, /dir="rtl"/);
-  assert.match(arabic, /class="narration-panel"/);
+  const picker = english.match(/class="language-switcher"[^>]*>(.*?)<\/select>/s)?.[1];
+  assert.ok(picker, "Language picker rendered");
+  const options = [...picker.matchAll(/<option[^>]* value="([^"]+)"[^>]*>([^<]+)<\/option>/g)];
+  assert.deepEqual(options.map(([, code, label]) => [code, label]), [
+    ["en", "English"], ["zh", "简体中文"],
+  ]);
+  assert.deepEqual([...english.matchAll(/hreflang="([^"]+)"/gi)].map(([, code]) => code), ["en", "zh", "x-default"]);
 });
 
-test("unknown language paths still return not found", async () => {
-  const response = await render("/not-a-language");
-  assert.equal(response.status, 404);
+test("retired and unknown language paths return not found", async () => {
+  for (const code of ["es", "hi", "ar", "pt", "fr", "de", "ja", "ru", "id", "ko", "not-a-language"]) {
+    assert.equal((await render(`/${code}`)).status, 404, code);
+  }
 });

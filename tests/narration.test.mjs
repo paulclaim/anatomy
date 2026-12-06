@@ -198,17 +198,11 @@ test("Chinese and English children's explanations cover all 18 organs and 71 str
   }
 });
 
-test("all 12 languages have listening controls and safely fall back to standard explanations", async () => {
+test("both languages have complete listening controls", async () => {
   const { ui: english } = await import("../app/i18n/ui/en.ts");
   for (const { code } of locales) {
     const { ui } = await import(`../app/i18n/ui/${code}.ts`);
     for (const key of Object.keys(english.narration)) assert.ok(ui.narration[key]?.trim(), `${code}:${key}`);
-    if (["zh", "en"].includes(code)) continue;
-    const { organs: content } = await import(`../app/i18n/organs/${code}.ts`);
-    for (const organ of buildOrgans(content)) {
-      assert.ok(describeOrgan(organ, true).text.includes(organ.description));
-      for (const hotspot of organ.hotspots) assert.ok(describeStructure(organ, hotspot, true).text.includes(hotspot.detail));
-    }
   }
 });
 

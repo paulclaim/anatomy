@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 
-LOCALES = ("en", "es", "hi", "zh", "ar", "pt", "fr", "de", "ja", "ru", "id", "ko")
+LOCALES = ("en", "zh")
 MODELS = (
     "heart", "brain", "lungs", "liver", "kidneys", "eyeball", "intestine",
     "pancreas", "skin", "stomach", "ear", "bladder", "spleen", "spinal-cord",
@@ -110,7 +110,7 @@ def health(url, sha, timeout=20):
                     return response.read()
             if json.loads(fetch("/deployment-version.json"))["source_sha"] != sha:
                 raise ValueError("served version does not match requested SHA")
-            for locale in ("en", "zh"):
+            for locale in LOCALES:
                 if f'lang="{locale}"'.encode() not in fetch("/" + locale):
                     raise ValueError(f"served {locale} HTML is invalid")
             return
