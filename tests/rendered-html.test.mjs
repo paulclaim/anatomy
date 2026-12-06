@@ -11,10 +11,10 @@ function render(path) {
   );
 }
 
-test("bare visits redirect to the default language", async () => {
+test("bare visits redirect to Simplified Chinese", async () => {
   const response = await render("/");
   assert.equal(response.status, 307);
-  assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, "/en");
+  assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, "/zh");
 });
 
 test("Chinese page server-renders children's explanations and accessible listening controls", async () => {
@@ -49,6 +49,7 @@ test("English supports children's explanations and the language picker contains 
     ["en", "English"], ["zh", "简体中文"],
   ]);
   assert.deepEqual([...english.matchAll(/hreflang="([^"]+)"/gi)].map(([, code]) => code), ["en", "zh", "x-default"]);
+  assert.match(english, /hreflang="x-default" href="https?:\/\/[^/"]+\/zh"/i);
 });
 
 test("retired and unknown language paths return not found", async () => {

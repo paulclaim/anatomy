@@ -13,10 +13,11 @@ export type LocaleConfig = {
   intl: string;
 };
 
-export const defaultLocale = "en";
+export const defaultLocale = "zh";
+export const fallbackLocale = "en";
 
 export const locales = [
-  { code: defaultLocale, nativeName: "English", englishName: "English", country: "United States", dir: "ltr", script: "latin", intl: "en_US" },
+  { code: "en", nativeName: "English", englishName: "English", country: "United States", dir: "ltr", script: "latin", intl: "en_US" },
   { code: "zh", nativeName: "简体中文", englishName: "Chinese", country: "China", dir: "ltr", script: "sc", intl: "zh_CN" },
 ] as const satisfies readonly LocaleConfig[];
 
