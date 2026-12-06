@@ -112,7 +112,7 @@ const pathwayIcons = {
   reflex: Zap,
   "fat-digestion": Flame,
   hearing: Ear,
-} as const;
+} as const satisfies Record<PathwayId, typeof Heart>;
 
 /**
  * Switches language by swapping the leading path segment, so the current

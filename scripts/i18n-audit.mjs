@@ -31,7 +31,11 @@ function* strings(node, path = []) {
   for (const [key, value] of Object.entries(node)) {
     const next = [...path, key];
     if (typeof value === "string") yield [next.join("."), value];
-    else if (Array.isArray(value)) value.forEach((item, i) => { if (typeof item === "string") return void (0); });
+    else if (Array.isArray(value)) {
+      for (const [i, item] of value.entries()) {
+        if (typeof item === "string") yield [[...next, i].join("."), item];
+      }
+    }
     else if (value && typeof value === "object") yield* strings(value, next);
   }
 }
@@ -86,10 +90,23 @@ for (const { code } of locales) {
   // are frequently identical by design, e.g. "Aorta")
   for (const organ of organStructures) {
     for (const [field, english] of Object.entries(base.organs[organ.id])) {
-      if (typeof english !== "string") continue;
-      total += 1;
       const translated = dict.organs[organ.id][field];
-      if (code !== "en" && translated === english) identical += 1;
+      if (typeof english === "string") {
+        total += 1;
+        if (typeof translated === "string" && placeholders(english) !== placeholders(translated)) {
+          issues.push(red(`placeholder drift organs.${organ.id}.${field}  ${dim(`en:[${placeholders(english) || "—"}] ${code}:[${placeholders(translated) || "—"}]`)}`));
+          errors += 1;
+        }
+        if (code !== "en" && translated === english) identical += 1;
+      } else if (Array.isArray(english) && Array.isArray(translated)) {
+        for (const [index, entry] of english.entries()) {
+          if (typeof entry !== "string" || typeof translated[index] !== "string") continue;
+          if (placeholders(entry) !== placeholders(translated[index])) {
+            issues.push(red(`placeholder drift organs.${organ.id}.${field}.${index}`));
+            errors += 1;
+          }
+        }
+      }
     }
   }
 

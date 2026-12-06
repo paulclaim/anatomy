@@ -44,7 +44,14 @@ export type OrganStructure = {
   /** Latin binomial — intentionally identical in every locale. */
   scientificName: string;
   /** Optional open-license 3D model attribution shown in the viewer caption. */
-  modelCredit?: { label: string; url: string };
+  modelCredit?: {
+    label: string;
+    url: string;
+    upstreamSource: string;
+    license: "CC BY-SA 2.1 JP" | "CC BY-SA 4.0";
+    licenseUrl: string;
+    modification?: string;
+  };
   /**
    * Cross-section plane in hotspot (pivot) space: points where
    * `normal · p + constant ≥ 0` stay visible. Defaults to a coronal cut that
@@ -196,7 +203,14 @@ export const organStructures: OrganStructure[] = [
     accent: "#d98272",
     illustrated: true,
     scientificName: "Gaster",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/stomach-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/stomach-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      modification: "Retains stomach, lower esophagus, and duodenum; removes adjacent unrelated structures.",
+    },
     section: { normal: [0, 0, -1], constant: 0, hollow: true },
     hotspots: [
       { id: "cardia", ta: "Cardia", position: [-0.28, 0.72, 0.2], color: "#ee7c6a" },
@@ -212,7 +226,13 @@ export const organStructures: OrganStructure[] = [
     accent: "#c9956c",
     illustrated: true,
     scientificName: "Auris",
-    modelCredit: { label: "3D · Z-Anatomy / OrganUI (CC BY-SA 4.0)", url: "https://github.com/organui/ear-3d" },
+    modelCredit: {
+      label: "3D · Z-Anatomy / OrganUI (CC BY-SA 4.0)",
+      url: "https://github.com/organui/ear-3d",
+      upstreamSource: "https://github.com/LluisV/Z-Anatomy",
+      license: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    },
     // Coronal through the tympanic membrane, ossicles and the middle of the cochlea.
     section: { normal: [0, 0, -1], constant: 0.09 },
     hotspots: [
@@ -229,7 +249,14 @@ export const organStructures: OrganStructure[] = [
     accent: "#d4907a",
     illustrated: true,
     scientificName: "Vesica urinaria",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/bladder-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/bladder-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      modification: "Retains bladder body, left and right ureters, and urethra; removes surrounding pelvic muscles and non-target organs.",
+    },
     section: { normal: [0, 0, -1], constant: 0, hollow: true },
     hotspots: [
       { id: "apex", ta: "Apex vesicae", position: [0, 0.24, 0.65], color: "#ee7c6a" },
@@ -245,7 +272,14 @@ export const organStructures: OrganStructure[] = [
     accent: "#9e5e70",
     illustrated: true,
     scientificName: "Splen",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/spleen-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/spleen-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      modification: "Retains spleen and splenic artery/vein; removes adjacent organs.",
+    },
     hotspots: [
       { id: "hilum", ta: "Hilum splenicum", position: [0.35, -0.05, -0.17], color: "#ee7c6a" },
       { id: "diaphragmatic-surface", ta: "Facies diaphragmatica", position: [1.05, 0.2, -1.43], color: "#f2a33b" },
@@ -260,7 +294,14 @@ export const organStructures: OrganStructure[] = [
     accent: "#c9964c",
     illustrated: true,
     scientificName: "Medulla spinalis",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/spinal-cord-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/spinal-cord-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      modification: "Retains medulla oblongata, spinal cord body, cauda equina, and brachial plexus/nerve roots; removes vertebrae, intervertebral discs, and vessels for unobstructed view.",
+    },
     // Near-sagittal through the cord's midline: the cord is straight side to
     // side but curves front to back, so only this plane follows its full length.
     // Tilted slightly so the cut face turns towards the default camera.
@@ -279,7 +320,13 @@ export const organStructures: OrganStructure[] = [
     accent: "#c97a76",
     illustrated: true,
     scientificName: "Glandula thyroidea",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/thyroid-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/thyroid-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+    },
     hotspots: [
       { id: "isthmus", ta: "Isthmus glandulae thyroideae", position: [0, 0.56, 0.32], color: "#ee7c6a" },
       { id: "right-lobe", ta: "Lobus dexter glandulae thyroideae", position: [-0.32, 0.96, 0.18], color: "#6393d8" },
@@ -294,7 +341,14 @@ export const organStructures: OrganStructure[] = [
     accent: "#6c975e",
     illustrated: true,
     scientificName: "Vesica biliaris",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/gallbladder-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/gallbladder-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      modification: "Retains gallbladder, cystic duct, and hepatic duct nodes; removes surrounding organs and scattered intrahepatic branches.",
+    },
     // The gallbladder sits in front of the ducts; cut through its own middle.
     section: { normal: [0, 0, -1], constant: 0.4, hollow: true },
     hotspots: [
@@ -311,7 +365,13 @@ export const organStructures: OrganStructure[] = [
     accent: "#b59d79",
     illustrated: true,
     scientificName: "Systema skeletale",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/skeleton-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/skeleton-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+    },
     hotspots: [
       { id: "cranium", ta: "Cranium", position: [0, 1.77, 0.16], color: "#df9f53" },
       { id: "ribcage", ta: "Cavea thoracis", position: [0.3, 0.99, -0.06], color: "#6393d8" },
@@ -326,7 +386,13 @@ export const organStructures: OrganStructure[] = [
     accent: "#b65a52",
     illustrated: true,
     scientificName: "Systema musculare",
-    modelCredit: { label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)", url: "https://github.com/organui/muscles-3d" },
+    modelCredit: {
+      label: "3D · BodyParts3D / OrganUI (CC BY-SA 2.1 JP)",
+      url: "https://github.com/organui/muscles-3d",
+      upstreamSource: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      license: "CC BY-SA 2.1 JP",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+    },
     hotspots: [
       { id: "pectoralis-major", ta: "Musculus pectoralis major", position: [0.21, 0.97, 0.25], color: "#ee7c6a" },
       { id: "biceps-brachii", ta: "Musculus biceps brachii", position: [-0.42, 0.84, 0.02], color: "#f2a33b" },

@@ -19,7 +19,11 @@ import urllib.error
 import urllib.request
 
 LOCALES = ("en", "es", "hi", "zh", "ar", "pt", "fr", "de", "ja", "ru", "id", "ko")
-MODELS = ("heart", "brain", "lungs", "liver", "kidneys", "eyeball", "intestine", "pancreas", "skin")
+MODELS = (
+    "heart", "brain", "lungs", "liver", "kidneys", "eyeball", "intestine",
+    "pancreas", "skin", "stomach", "ear", "bladder", "spleen", "spinal-cord",
+    "thyroid", "gallbladder", "skeleton", "muscles",
+)
 MAX_ARCHIVE = 128 * 1024 * 1024
 MAX_CONTENT = 512 * 1024 * 1024
 
