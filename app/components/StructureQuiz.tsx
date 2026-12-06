@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Volume2, X } from "lucide-react";
 import type { Hotspot, Organ } from "../i18n/merge";
 import { format, type UiDictionary } from "../i18n/types";
@@ -29,7 +29,7 @@ type PickRef = { current: (hotspot: Hotspot) => void };
  * organ, so switching specimens restarts it without a resetting effect.
  */
 export function StructureQuiz({
-  organ, reviewId, t, copy, presentation, keyboardHint, modelHintId, focusModel, pickRef, flash, screenY, onExit, onNarrate, onRead,
+  organ, reviewId, t, copy, presentation, keyboardHint, modelHintId, focusModel, pickRef, flash, screenY, childrenMode = false, onExit, onNarrate, onRead,
 }: {
   organ: Organ;
   reviewId: string | null;
@@ -42,6 +42,7 @@ export function StructureQuiz({
   pickRef: PickRef;
   flash: (id: string, correct: boolean) => void;
   screenY: (id: string) => number | null;
+  childrenMode?: boolean;
   onExit: () => void;
   onNarrate: (content: Narration) => void;
   onRead: (content: Narration) => void;
@@ -49,7 +50,7 @@ export function StructureQuiz({
   const [seed, setSeed] = useState(0);
   const [step, setStep] = useState(0);
   const [score, setScore] = useState(0);
-  const [answer, setAnswer] = useState<(MarkedAnswer & { correct: boolean; picked: string; target: string; atTop: boolean }) | null>(null);
+  const [answer, setAnswer] = useState<(MarkedAnswer & { correct: boolean; picked: string; target: string; detail?: string; atTop: boolean }) | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
   const answerLocked = useRef(false);
   const promptRef = useRef<HTMLDivElement>(null);
@@ -62,20 +63,32 @@ export function StructureQuiz({
   const finished = step >= order.length;
   const hint = presentation === "model" ? keyboardHint : presentation === "diagram" ? copy.diagramHint : copy.descriptionHint;
   const answerTemplate = presentation === "model" ? t.quiz.answer : copy.correctAnswer;
-  const choices = useMemo(() => target && presentation === "descriptions"
-    ? shuffle([target, ...hotspots.filter((spot) => spot.detail !== target.detail)
-      .filter((spot, index, items) => items.findIndex((item) => item.detail === spot.detail) === index).slice(0, 2)])
-    : [], [target, presentation, hotspots]);
+  const spotText = useCallback(
+    (spot: Hotspot) => (childrenMode && spot.childDetail ? spot.childDetail : spot.detail),
+    [childrenMode],
+  );
+  const choices = useMemo(() => {
+    if (!target || presentation !== "descriptions") return [];
+    const targetText = spotText(target);
+    const distractors = hotspots
+      .filter((spot) => spotText(spot) !== targetText)
+      .filter((spot, index, items) => items.findIndex((item) => spotText(item) === spotText(spot)) === index)
+      .slice(0, 2);
+    return shuffle([target, ...distractors]);
+  }, [target, presentation, hotspots, spotText]);
   const question = useMemo<Narration | null>(() => target ? ({
     id: `quiz:${target.id}`, kind: "quiz", title: `${t.quiz.find} ${target.label}`,
-    text: [`${t.quiz.find} ${target.label}`, hint, ...choices.map((spot) => spot.detail)].join(". "),
-  }) : null, [target, t, hint, choices]);
+    text: [`${t.quiz.find} ${target.label}`, hint, ...choices.map((spot) => spotText(spot))].join(". "),
+  }) : null, [target, t, hint, choices, spotText]);
 
   useEffect(() => {
     if (answer) {
+      const correctText = answer.detail
+        ? `${t.quiz.correct}. ${answer.target}. ${answer.detail}`
+        : `${t.quiz.correct}. ${answer.target}`;
       onNarrate({
         id: `feedback:${step}`, kind: "feedback", title: answer.correct ? t.quiz.correct : t.quiz.wrong,
-        text: answer.correct ? `${t.quiz.correct}. ${answer.target}`
+        text: answer.correct ? correctText
           : `${t.quiz.wrong}. ${format(t.quiz.reveal, { label: answer.picked })}. ${format(answerTemplate, { label: answer.target })}`,
       });
     } else if (question) onNarrate(question);
@@ -99,8 +112,11 @@ export function StructureQuiz({
         if (!correct) flash(target.id, true);
       }
       const revealed = presentation === "model" ? screenY(target.id) : null;
+      const detail = correct && childrenMode && presentation !== "descriptions" && target.childDetail
+        ? target.childDetail
+        : undefined;
       setAnswer({ correct, pickedId: hotspot.id, targetId: target.id,
-        picked: hotspot.label, target: target.label, atTop: (revealed ?? 0) > 0.55 });
+        picked: hotspot.label, target: target.label, detail, atTop: (revealed ?? 0) > 0.55 });
       setResults((list) => [...list, correct]);
       if (correct) setScore((value) => value + 1);
     };
@@ -180,7 +196,7 @@ export function StructureQuiz({
             <li key={spot.id}>
               <button type="button" disabled={Boolean(answer)}
                 data-result={spot.id === answer?.targetId ? "correct" : spot.id === answer?.pickedId ? "incorrect" : undefined}
-                onClick={() => pickRef.current(spot)}><span aria-hidden>{index + 1}</span>{spot.detail}</button>
+                onClick={() => pickRef.current(spot)}><span aria-hidden>{index + 1}</span>{spotText(spot)}</button>
             </li>
           ))}
         </ol>
@@ -192,7 +208,10 @@ export function StructureQuiz({
           <div>
             <strong>{answer.correct ? t.quiz.correct : t.quiz.wrong}</strong>
             {answer.correct ? (
-              <span>{answer.target}</span>
+              <>
+                <span>{answer.target}</span>
+                {answer.detail && <span className="quiz-answer-hint">{answer.detail}</span>}
+              </>
             ) : (
               <>
                 <span>{format(t.quiz.reveal, { label: answer.picked })}</span>

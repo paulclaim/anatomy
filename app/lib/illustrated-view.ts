@@ -1,14 +1,24 @@
-const touchOnly = "(hover: none) and (pointer: coarse)";
+type NetworkInformation = {
+  saveData?: boolean;
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+};
 
-export function prefersIllustratedView() {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return window.matchMedia(touchOnly).matches || connection?.saveData === true;
+type NavigatorWithConnection = Navigator & { connection?: NetworkInformation };
+
+function getConnection(): NetworkInformation | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  return (navigator as NavigatorWithConnection).connection;
 }
 
-export function subscribeToViewPreference(notify: () => void) {
-  const media = window.matchMedia(touchOnly);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
+export function prefersIllustratedView(): boolean {
+  return getConnection()?.saveData === true;
+}
+
+export function subscribeToViewPreference(notify: () => void): () => void {
+  const connection = getConnection();
+  connection?.addEventListener?.("change", notify);
+  return () => connection?.removeEventListener?.("change", notify);
 }
 
 export type ViewMode = "illustration" | "model";

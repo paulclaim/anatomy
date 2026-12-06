@@ -383,6 +383,7 @@ export function OrganViewer({ organ, t, copy, openModelLabel, illustratedLabel, 
           pickRef={pickRef}
           flash={(id, correct) => viewerRef.current?.flash(id, correct)}
           screenY={(id) => viewerRef.current?.hotspotScreenY(id) ?? null}
+          childrenMode={childrenMode}
           onExit={onQuizExit}
           onNarrate={onNarrate}
           onRead={onRead}

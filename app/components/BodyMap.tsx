@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleHelp, LocateFixed, ZoomIn } from "lucide-react";
-import { getBodyMapCopy } from "../i18n/body-map";
+import { ArrowLeft, CircleHelp, LocateFixed, Volume2, ZoomIn } from "lucide-react";
+import { bodyMapFeedbackNarration, bodyMapOrganNarration, bodyMapQuizNarration, getBodyMapCopy } from "../i18n/body-map";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
 import { getLungAtlasCopy } from "../i18n/lung-atlas";
 import { getReviewCopy } from "../i18n/review";
 import { format, type UiDictionary } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
+import type { Narration } from "../lib/narration";
 import { advanceBodyMapQuiz, bodyMapPoints, pickBodyMapMarker, startBodyMapQuiz, type BodyMapQuiz } from "../lib/body-map-quiz";
 import { openBodyMapQuiz, saveBodyMapPractice, updateBodyMapQuiz, useBodyMapPractice, type BodyMapSide } from "../lib/body-map-progress";
 import { recordPracticeAnswer } from "../lib/practice-review";
@@ -19,18 +20,38 @@ import { OrganArt } from "./OrganArt";
 const mapWidth = 260;
 const mapHeight = 500;
 
-export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect, onBack, onExplore, onLesson, onOpenLungAtlas }: {
+export function BodyMap({
+  organs,
+  locale,
+  t,
+  copy,
+  selected,
+  reviewId,
+  canRead = true,
+  childrenMode = false,
+  onSelect,
+  onBack,
+  onExplore,
+  onLesson,
+  onOpenLungAtlas,
+  onAutoRead,
+  onRead,
+}: {
   organs: Record<OrganId, Organ>;
   locale: string;
   t: UiDictionary;
   copy: LearningCopy;
   selected: OrganId;
   reviewId: OrganId | null;
+  canRead?: boolean;
+  childrenMode?: boolean;
   onSelect: (id: OrganId) => void;
   onBack: () => void;
   onExplore: (id: OrganId) => void;
   onLesson: (id: OrganId) => void;
   onOpenLungAtlas: () => void;
+  onAutoRead?: (item: Narration) => void;
+  onRead?: (item: Narration) => void;
 }) {
   const text = getBodyMapCopy(locale);
   const atlas = getLungAtlasCopy(locale);
@@ -52,12 +73,37 @@ export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect,
   const promptRef = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const completedRef = useRef<HTMLHeadingElement>(null);
+  const lastPromptKeyRef = useRef<string | null>(null);
+  const onAutoReadRef = useRef(onAutoRead);
+  const organsRef = useRef(organs);
+
+  useEffect(() => {
+    onAutoReadRef.current = onAutoRead;
+  }, [onAutoRead]);
+
+  useEffect(() => {
+    organsRef.current = organs;
+  }, [organs]);
 
   useEffect(() => {
     if (correct || reviewFinished) nextRef.current?.focus();
     else if (target) promptRef.current?.focus();
     else if (view === "result") completedRef.current?.focus();
   }, [correct, reviewFinished, target, view]);
+
+  const activeQuestionKey = quiz && target && !picked
+    ? `${reviewAttempt ? "review" : "practice"}:${quiz.index}:${target}`
+    : null;
+
+  useEffect(() => {
+    if (!activeQuestionKey || !target) {
+      if (!quiz || !target) lastPromptKeyRef.current = null;
+      return;
+    }
+    if (lastPromptKeyRef.current === activeQuestionKey) return;
+    lastPromptKeyRef.current = activeQuestionKey;
+    onAutoReadRef.current?.(bodyMapQuizNarration(organsRef.current[target], locale));
+  }, [activeQuestionKey, target, quiz, locale]);
 
   function chooseSide(next: BodyMapSide) {
     if (reviewAttempt) {
@@ -79,18 +125,26 @@ export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect,
     saveBodyMapPractice((current) => openBodyMapQuiz(current, questions));
   }
 
+  function selectBrowseOrgan(id: OrganId) {
+    onSelect(id);
+    onAutoRead?.(bodyMapOrganNarration(organs[id], locale, childrenMode));
+  }
+
   function chooseMarker(id: OrganId) {
     if (!quiz) {
-      onSelect(id);
+      selectBrowseOrgan(id);
       return;
     }
     if (!target || correct || reviewFinished) return;
+    const isCorrect = id === target;
     if (reviewAttempt) {
-      recordPracticeAnswer({ kind: "map", id: target }, id === target, true);
+      recordPracticeAnswer({ kind: "map", id: target }, isCorrect, true);
       setReviewAttempt({ quiz: pickBodyMapMarker(quiz, id), side: bodyMapPoints[target].side });
+      onAutoRead?.(bodyMapFeedbackNarration(organs[target], locale, t, isCorrect, true));
     } else {
-      if (picked === null && id !== target) recordPracticeAnswer({ kind: "map", id: target }, false, false);
+      if (picked === null && !isCorrect) recordPracticeAnswer({ kind: "map", id: target }, false, false);
       saveBodyMapPractice((current) => updateBodyMapQuiz(current, (attempt) => pickBodyMapMarker(attempt, id)));
+      onAutoRead?.(bodyMapFeedbackNarration(organs[target], locale, t, isCorrect, false));
     }
   }
 
@@ -121,6 +175,13 @@ export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect,
                   current: String(quiz.index + 1), total: String(quiz.questions.length),
                 })}</p>
                 <p ref={promptRef} tabIndex={-1}>{format(text.prompt, { organ: organs[target].name })}</p>
+                <div className="study-actions">
+                  <button type="button" disabled={!canRead || !onRead}
+                    onClick={() => onRead?.(bodyMapQuizNarration(organs[target], locale))}>
+                    <Volume2 size={16} aria-hidden />
+                    {t.narration.readQuestion}
+                  </button>
+                </div>
                 <p className="course-feedback" role="status">
                   {picked && (correct ? t.quiz.correct : reviewFinished
                     ? <><strong>{t.quiz.wrong}</strong> {format(t.quiz.answer, { label: organs[target].name })}</> : text.tryAgain)}
@@ -198,6 +259,11 @@ export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect,
               <div><h2>{organ.name}</h2><p><LocateFixed size={16} aria-hidden />{organ.location}</p></div>
             </div>
             <div className="study-actions">
+              <button type="button" disabled={!canRead || !onRead}
+                onClick={() => onRead?.(bodyMapOrganNarration(organ, locale, childrenMode))}>
+                <Volume2 size={16} aria-hidden />
+                {t.narration.play}
+              </button>
               {selected === "lungs" && <button type="button" className="study-primary" onClick={onOpenLungAtlas} lang={atlas.lang}>
                 <ZoomIn size={17} aria-hidden />{atlas.title}
               </button>}
@@ -207,7 +273,7 @@ export function BodyMap({ organs, locale, t, copy, selected, reviewId, onSelect,
             <ul className="body-map-index" aria-label={side === "front" ? text.front : text.back}>
               {entries.map((id) => (
                 <li key={id}>
-                  <button type="button" aria-pressed={selected === id} onClick={() => onSelect(id)}>
+                  <button type="button" aria-pressed={selected === id} onClick={() => selectBrowseOrgan(id)}>
                     <span aria-hidden>{bodyMapPoints[id].number}</span>{organs[id].name}
                   </button>
                 </li>

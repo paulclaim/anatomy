@@ -135,6 +135,21 @@ test("the hearing experiment belongs to the ear lesson only and maps pitch monot
   }
 });
 
+test("the heartbeat experiment deep link belongs to the heart lesson only", () => {
+  const link = readStudyLocation("?view=lessons&lesson=heart&experiment=heartbeat");
+  assert.equal(link.courseId, "heart");
+  assert.equal(link.experiment, "heartbeat");
+  for (const url of [
+    "?view=lessons&lesson=heart",
+    "?view=lessons&lesson=heart&experiment=pupil",
+    "?view=lessons&lesson=heart&experiment=unknown",
+    "?view=lessons&lesson=eyeball&experiment=heartbeat",
+    "?view=systems&lesson=heart&experiment=heartbeat",
+  ]) {
+    assert.equal(readStudyLocation(url).experiment, null, url);
+  }
+});
+
 test("the elbow activity opens only in Systems and dragging respects the elbow range", async () => {
   const { elbowDiagram, elbowDragAngle, elbowGripPoint, elbowPointerAngle, moveElbowFlexion } = await import("../app/lib/elbow-motion.ts");
   assert.equal(readStudyLocation("?view=systems&system=elbow-motion").systemView, "elbow-motion");

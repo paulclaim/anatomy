@@ -19,6 +19,9 @@ const content = {
     loudness: "声音音量（振幅）",
     soft: "轻声",
     loud: "响亮",
+    soundOn: "声音已开启",
+    soundOff: "声音已关闭",
+    previewTone: "试听当前声音",
     diagram: "声波经过外耳道振动鼓膜与听小骨，并在耳蜗不同位置产生共鸣的示意图",
     zoneLabel: {
       low: "低音区 · 螺旋中心（顶端）共鸣",
@@ -64,6 +67,9 @@ const content = {
     loudness: "Loudness (amplitude)",
     soft: "Soft",
     loud: "Loud",
+    soundOn: "Sound on",
+    soundOff: "Sound off",
+    previewTone: "Play current tone",
     diagram: "Diagram showing sound waves vibrating the eardrum and ossicles, then exciting different places along the spiral cochlea",
     zoneLabel: {
       low: "Low pitch · Center tip (apex) responds",

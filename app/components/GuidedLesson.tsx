@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleHelp, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleHelp, Sparkles, Volume2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { getExplorerPassportCopy } from "../i18n/explorer-passport";
 import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
 import { getViewerCopy } from "../i18n/viewer";
@@ -36,6 +37,7 @@ export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgr
 }) {
   const steps = lessonSteps(organ, t, copy, locale);
   const questions = lessonQuestions(organ, organs, locale, copy);
+  const passportCopy = getExplorerPassportCopy(locale);
   const { step: stepIndex, question: questionIndex, picked, score } = progress;
   const step = steps[stepIndex];
   const question = questions[questionIndex];
@@ -123,6 +125,21 @@ export function GuidedLesson({ organ, organs, t, copy, locale, progress, onProgr
             </>
           ) : (
             <>
+              <div className="explorer-celebration-card" lang={passportCopy.lang}>
+                <div className="explorer-celebration-art">
+                  <OrganArt organ={organ} asset="organ" alt="" size={96} />
+                </div>
+                <div className="explorer-celebration-copy">
+                  <span className="explorer-celebration-badge">
+                    <Sparkles size={15} aria-hidden />
+                    {passportCopy.celebrationBadge}
+                  </span>
+                  <p className="explorer-celebration-title">
+                    <strong>{format(passportCopy.celebrationTitle, { organ: organ.name })}</strong>
+                  </p>
+                  <p>{format(passportCopy.celebrationBody, { organ: organ.name })}</p>
+                </div>
+              </div>
               <h2>{t.quiz.done}</h2>
               <p className="course-score" role="status">{result}</p>
               <div className="study-actions">

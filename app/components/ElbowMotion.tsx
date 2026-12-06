@@ -1,15 +1,44 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { ArrowLeft, CupSoda } from "lucide-react";
+import { ArrowLeft, CupSoda, Volume2 } from "lucide-react";
 import { getElbowCopy } from "../i18n/elbow-motion";
 import { drawElbow } from "../lib/draw-elbow";
 import { elbowDiagram, elbowGripPoint, elbowPointerAngle, elbowStructures, moveElbowFlexion, type ElbowStructure } from "../lib/elbow-motion";
+import type { Narration } from "../lib/narration";
 import { LearningPage } from "./LearningPages";
 
 const { width, height, joint, forearmLength, maxFlexion } = elbowDiagram;
 
-export function ElbowMotion({ locale, backLabel, onBack }: { locale: string; backLabel: string; onBack: () => void }) {
+export function elbowStructureNarration(locale: string, part: ElbowStructure): Narration {
+  const copy = getElbowCopy(locale);
+  const [name, detail] = copy.structure[part];
+  const sep = copy.lang === "zh" ? "。 " : ". ";
+  return {
+    id: `elbow:${part}`,
+    kind: "structure",
+    title: name,
+    text: `${name}${sep}${detail}`,
+    lang: copy.lang === "zh" ? "zh-CN" : "en-US",
+  };
+}
+
+export function ElbowMotion({
+  locale,
+  backLabel,
+  onBack,
+  canRead = true,
+  onAutoRead,
+  onRead,
+}: {
+  locale: string;
+  backLabel: string;
+  onBack: () => void;
+  canRead?: boolean;
+  childrenMode?: boolean;
+  onAutoRead?: (item: Narration) => void;
+  onRead?: (item: Narration) => void;
+}) {
   const copy = getElbowCopy(locale);
   const [flexion, setFlexion] = useState(0);
   const [selected, setSelected] = useState<ElbowStructure>("biceps");
@@ -74,6 +103,11 @@ export function ElbowMotion({ locale, backLabel, onBack }: { locale: string; bac
     onLostPointerCapture: finishDrag,
   };
 
+  function selectPart(part: ElbowStructure) {
+    setSelected(part);
+    onAutoRead?.(elbowStructureNarration(locale, part));
+  }
+
   return (
     <LearningPage title={copy.title} headingLang={copy.lang} className="elbow-motion">
       <div className="study-actions course-return">
@@ -111,9 +145,16 @@ export function ElbowMotion({ locale, backLabel, onBack }: { locale: string; bac
           <div className="elbow-annotation" role="status" aria-atomic="true">
             <h2>{name}</h2><p>{detail}</p>
           </div>
+          <div className="study-actions" style={{ marginTop: 12 }}>
+            <button type="button" disabled={!canRead || !onRead}
+              onClick={() => onRead?.(elbowStructureNarration(locale, selected))}>
+              <Volume2 size={16} aria-hidden />
+              {copy.lang === "zh" ? "听讲解" : "Listen"}
+            </button>
+          </div>
           <div className="elbow-parts" role="group" aria-label={copy.markers}>
             {elbowStructures.map((part) => (
-              <button key={part} type="button" data-part={part} aria-pressed={selected === part} onClick={() => setSelected(part)}>
+              <button key={part} type="button" data-part={part} aria-pressed={selected === part} onClick={() => selectPart(part)}>
                 <span aria-hidden="true" />{copy.structure[part][0]}
               </button>
             ))}

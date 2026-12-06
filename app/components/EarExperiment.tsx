@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Volume1, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, Volume1, Volume2, VolumeX } from "lucide-react";
 import {
   cochleaResonancePosition,
   cochleaSpiralPoint,
@@ -11,6 +11,7 @@ import {
   type EarPrediction,
 } from "../i18n/ear-experiment";
 import type { Narration } from "../lib/narration";
+import { playEarTone } from "../lib/sound-effects";
 import { LearningPage } from "./LearningPages";
 
 const predictions = ["base", "apex"] as const;
@@ -29,6 +30,7 @@ export function EarExperiment({ copy, backLabel, onBack, onPrepare, onAutoRead }
   const [pitch, setPitch] = useState(20);
   const [loudness, setLoudness] = useState(50);
   const [observed, setObserved] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
 
   const feedback = observed && prediction ? copy.feedback[prediction] : null;
   const activeU = cochleaResonancePosition(pitch);
@@ -58,10 +60,16 @@ export function EarExperiment({ copy, backLabel, onBack, onPrepare, onAutoRead }
 
   function changePitch(value: number) {
     setPitch(value);
+    if (prediction && soundOn) playEarTone(value, loudness);
     if (!observed && prediction && value === highestPitch) {
       setObserved(true);
       onAutoRead(earFeedbackNarration(copy, prediction));
     }
+  }
+
+  function changeLoudness(value: number) {
+    setLoudness(value);
+    if (prediction && soundOn) playEarTone(pitch, value);
   }
 
   function restart() {
@@ -211,11 +219,23 @@ export function EarExperiment({ copy, backLabel, onBack, onPrepare, onAutoRead }
                 <input id={`${id}-loudness`} type="range" min={10} max={100} step={10}
                   value={loudness} disabled={!prediction}
                   aria-valuetext={loudness === 10 ? copy.soft : loudness === 100 ? copy.loud : `${loudness}%`}
-                  onChange={(event) => setLoudness(event.currentTarget.valueAsNumber)} />
+                  onChange={(event) => changeLoudness(event.currentTarget.valueAsNumber)} />
                 <div className="pupil-light-labels" aria-hidden="true">
                   <span><Volume1 size={15} />{copy.soft}</span>
                   <span><Volume2 size={15} />{copy.loud}</span>
                 </div>
+              </div>
+
+              <div className="study-actions">
+                <button type="button" aria-pressed={soundOn} onClick={() => setSoundOn((current) => !current)}>
+                  {soundOn ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
+                  {soundOn ? copy.soundOn : copy.soundOff}
+                </button>
+                <button type="button" className="study-primary" disabled={!prediction || !soundOn}
+                  onClick={() => { if (prediction && soundOn) playEarTone(pitch, loudness); }}>
+                  <Play size={16} aria-hidden />
+                  {copy.previewTone}
+                </button>
               </div>
             </div>
           </div>

@@ -13,6 +13,19 @@ function isOrganId(value: unknown): value is OrganId {
 const systemViews = [...pathwayIds, "map", "lung-atlas", "elbow-motion"] as const;
 export type SystemView = (typeof systemViews)[number];
 
+const organExperiments: Partial<Record<OrganId, "pupil" | "hearing" | "heartbeat">> = {
+  eyeball: "pupil",
+  ear: "hearing",
+  heart: "heartbeat",
+};
+export type ExperimentId = NonNullable<(typeof organExperiments)[OrganId]>;
+
+function resolveExperiment(page: StudyPage, courseId: OrganId | null, experiment: unknown): ExperimentId | null {
+  if (page !== "lessons" || !courseId) return null;
+  const expected = organExperiments[courseId];
+  return expected && experiment === expected ? expected : null;
+}
+
 export function readStudyLocation(search: string) {
   const params = new URLSearchParams(search);
   const page = pages.find((item) => item === params.get("view")) ?? "explore";
@@ -27,10 +40,7 @@ export function readStudyLocation(search: string) {
   const systemView = page === "systems" ? (systemViews.find((item) => item === system) ?? null) : null;
   const layer = params.get("layer");
   const courseId = page === "lessons" ? getOrgan("lesson") : null;
-  const experimentParam = params.get("experiment");
-  const experiment = page === "lessons" && (
-    (courseId === "eyeball" && experimentParam === "pupil") || (courseId === "ear" && experimentParam === "hearing")
-  ) ? (experimentParam as "pupil" | "hearing") : null;
+  const experiment = resolveExperiment(page, courseId, params.get("experiment"));
   return {
     page,
     organId,
@@ -73,10 +83,7 @@ export function navigateStudy(location: StudyLocation) {
     view: location.page === "explore" ? null : location.page,
     organ: location.organId === "heart" ? null : location.organId,
     lesson: location.courseId,
-    experiment: location.page === "lessons" && (
-      (location.courseId === "eyeball" && location.experiment === "pupil")
-      || (location.courseId === "ear" && location.experiment === "hearing")
-    ) ? location.experiment : null,
+    experiment: resolveExperiment(location.page, location.courseId, location.experiment),
     system: location.page === "systems" ? location.systemView : null,
     layer: location.page === "systems" && location.systemView === "lung-atlas" ? location.lungLayer : null,
     review,

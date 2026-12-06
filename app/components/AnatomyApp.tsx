@@ -18,6 +18,7 @@ import {
   Flame,
   Globe,
   Heart,
+  HeartPulse,
   LibraryBig,
   Microscope,
   NotebookPen,
@@ -35,7 +36,9 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { BodyMap } from "./BodyMap";
-import { ElbowMotion } from "./ElbowMotion";
+import { ChildCareCard, ChildOrganHighlights } from "./ChildCareCards";
+import { ElbowMotion, elbowStructureNarration } from "./ElbowMotion";
+import { InteractiveLabsHub } from "./ExplorerPassport";
 import { FunctionAnimation } from "./FunctionAnimation";
 import { FavoritesContent, ProfileContent } from "./LearnerContent";
 import { ModalDialog } from "./ModalDialog";
@@ -46,13 +49,15 @@ import { NarrationControls } from "./NarrationControls";
 import { LessonReview } from "./LessonReview";
 import { GuidedLesson, type OrganActivityLink } from "./GuidedLesson";
 import { LessonCatalog, LibraryPage, NotesPage, SystemsPage } from "./LearningPages";
-import { LungAtlas } from "./LungAtlas";
+import { LungAtlas, lungStructureNarration } from "./LungAtlas";
 import { EarExperiment } from "./EarExperiment";
+import { HeartExperiment } from "./HeartExperiment";
 import { PupilExperiment } from "./PupilExperiment";
 import { SystemPathwayLesson } from "./SystemPathwayLesson";
-import { getBodyMapCopy } from "../i18n/body-map";
+import { bodyMapOrganNarration, bodyMapQuizNarration, getBodyMapCopy } from "../i18n/body-map";
 import { getEarExperiment, earQuestionNarration } from "../i18n/ear-experiment";
 import { getElbowCopy } from "../i18n/elbow-motion";
+import { getHeartExperiment, heartQuestionNarration } from "../i18n/heart-experiment";
 import { getLungAtlasCopy } from "../i18n/lung-atlas";
 import {
   getPathway,
@@ -67,7 +72,9 @@ import { getIllustratedLabel, getViewerCopy } from "../i18n/viewer";
 import { getLearningCopy } from "../i18n/learning";
 import { getPupilExperiment, pupilQuestionNarration } from "../i18n/pupil-experiment";
 import { lessonNarration } from "../lib/learning";
-import type { LungAtlasLayer } from "../lib/lung-atlas";
+import type { LabId } from "../lib/explorer-badges";
+import { lungAtlasDiagrams, type LungAtlasLayer } from "../lib/lung-atlas";
+import { playHeartbeatPulse } from "../lib/sound-effects";
 import {
   initialPathwayProgress, loadPathwayProgress, pathwayProgressKey, savePathwayProgress, type PathwayProgress,
 } from "../lib/pathway-progress";
@@ -76,9 +83,9 @@ import { useReviewDay } from "../lib/structure-review";
 import type { DailyReviewItem } from "../lib/practice-review";
 import {
   getServerStudySearch, getStudySearch, lessonProgressKey, loadLessonProgress, navigateStudy, readStudyLocation, rememberLesson,
-  saveLessonProgress, subscribeToStudyLocation, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
+  saveLessonProgress, subscribeToStudyLocation, type ExperimentId, type LessonProgress, type LibraryFocus, type StudyLocation, type StudyPage,
 } from "../lib/study-state";
-import { describeOrgan, describeStructure } from "../lib/narration";
+import { describeOrgan, describeStructure, type Narration } from "../lib/narration";
 import { useNarrator } from "../lib/use-narrator";
 import { comparisonIllustrations, comparisonReference, type OrganId } from "../lib/anatomy-data";
 import { prefersIllustratedView, type ViewMode } from "../lib/illustrated-view";
@@ -162,7 +169,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const [autoRotate, setAutoRotate] = useState(true);
   const [modal, setModal] = useState<Modal>(null);
   const [compareSelection, setCompareSelection] = useState<{ base: OrganId; target: OrganId } | null>(null);
-  const [activityReturn, setActivityReturn] = useState<{ page: "explore" | "lessons"; organId: OrganId } | null>(null);
+  const [activityReturn, setActivityReturn] = useState<{ page: "explore" | "lessons" | "systems"; organId?: OrganId } | null>(null);
   const hydrated = useReviewDay() > 0;
   const mapPractice = useBodyMapPractice();
   const [query, setQuery] = useState("");
@@ -185,6 +192,7 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const courseOrgan = courseId ? organById[courseId] : null;
   const pupilExperiment = getPupilExperiment(locale.code);
   const earExperiment = getEarExperiment(locale.code);
+  const heartExperiment = getHeartExperiment(locale.code);
   const lungAtlasCopy = getLungAtlasCopy(locale.code);
   const activePathway = page === "systems" && isPathwayId(systemView) ? systemView : null;
   const elbowCopy = getElbowCopy(locale.code);
@@ -197,9 +205,19 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   let narration = organNarration;
   if (experiment === "pupil") narration = pupilQuestionNarration(pupilExperiment);
   else if (experiment === "hearing") narration = earQuestionNarration(earExperiment);
+  else if (experiment === "heartbeat") narration = heartQuestionNarration(heartExperiment);
   else if (courseOrgan && courseProgress) narration = lessonNarration(courseOrgan, organs, t, copy, locale.code, courseProgress);
   else if (activePathway) narration = pathwayReview ? pathwayQuizNarration(activePathway, locale.code)
     : pathwayStopNarration(activePathway, locale.code, activePathwayProgress.step);
+  else if (page === "systems" && lungLayer) narration = lungStructureNarration(locale.code, lungAtlasDiagrams[lungLayer].markers[0].id);
+  else if (page === "systems" && systemView === "elbow-motion") narration = elbowStructureNarration(locale.code, "biceps");
+  else if (page === "systems" && systemView === "map") narration = mapReviewId
+    ? bodyMapQuizNarration(organById[mapReviewId], locale.code)
+    : bodyMapOrganNarration(organById[mapOrgan], locale.code, speech.childrenMode);
+  else if (page === "library") {
+    const entryOrgan = organById[entryId];
+    narration = describeOrgan(entryOrgan, speech.childrenMode && Boolean(entryOrgan.childDescription));
+  }
   const filteredOrgans = useMemo(
     () =>
       organs.filter((item) =>
@@ -248,16 +266,28 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     player.autoRead(lessonNarration(organById[id], organs, t, copy, locale.code, progressByOrgan[id] ?? loadLessonProgress(id)));
   };
 
-  const openPupilExperiment = (fromPage: "explore" | "lessons" = "lessons") => {
-    openPage("lessons", { courseId: "eyeball", experiment: "pupil" });
-    setActivityReturn({ page: fromPage, organId: "eyeball" });
-    player.autoRead(pupilQuestionNarration(pupilExperiment));
+  const openOrganExperiment = (
+    targetOrgan: OrganId,
+    targetExperiment: ExperimentId,
+    narrationItem: Narration,
+    fromPage: "explore" | "lessons" | "systems" = "lessons",
+    preserveOrganReturn = true,
+  ) => {
+    openPage("lessons", { courseId: targetOrgan, experiment: targetExperiment });
+    setActivityReturn(preserveOrganReturn ? { page: fromPage, organId: targetOrgan } : { page: fromPage });
+    player.autoRead(narrationItem);
   };
 
-  const openEarExperiment = (fromPage: "explore" | "lessons" = "lessons") => {
-    openPage("lessons", { courseId: "ear", experiment: "hearing" });
-    setActivityReturn({ page: fromPage, organId: "ear" });
-    player.autoRead(earQuestionNarration(earExperiment));
+  const openPupilExperiment = (fromPage: "explore" | "lessons" | "systems" = "lessons", preserveOrganReturn = true) => {
+    openOrganExperiment("eyeball", "pupil", pupilQuestionNarration(pupilExperiment), fromPage, preserveOrganReturn);
+  };
+
+  const openEarExperiment = (fromPage: "explore" | "lessons" | "systems" = "lessons", preserveOrganReturn = true) => {
+    openOrganExperiment("ear", "hearing", earQuestionNarration(earExperiment), fromPage, preserveOrganReturn);
+  };
+
+  const openHeartExperiment = (fromPage: "explore" | "lessons" | "systems" = "lessons", preserveOrganReturn = true) => {
+    openOrganExperiment("heart", "heartbeat", heartQuestionNarration(heartExperiment), fromPage, preserveOrganReturn);
   };
 
   const openPathway = (id: PathwayId) => {
@@ -269,12 +299,42 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
     openPage("systems", { systemView: "lung-atlas", lungLayer: level }, preserveReturn);
   };
 
+  const openLab = (labId: LabId, fromPage: "lessons" | "systems") => {
+    switch (labId) {
+      case "heartbeat":
+        openHeartExperiment(fromPage, false);
+        break;
+      case "pupil":
+        openPupilExperiment(fromPage, false);
+        break;
+      case "hearing":
+        openEarExperiment(fromPage, false);
+        break;
+      case "elbow":
+        openPage("systems", { systemView: "elbow-motion" });
+        setActivityReturn({ page: fromPage });
+        break;
+      case "lung-atlas":
+        openLungLayer("lungs");
+        setActivityReturn({ page: fromPage });
+        break;
+    }
+  };
+
   const returnToLungOnMap = () => {
     setMapOrgan("lungs");
     openPage("systems", { systemView: "map" });
   };
 
   const getOrganActivity = (targetOrganId: OrganId, fromPage: "explore" | "lessons"): OrganActivityLink | undefined => {
+    if (targetOrganId === "heart") {
+      return {
+        label: heartExperiment.title,
+        lang: heartExperiment.lang,
+        icon: <HeartPulse size={16} aria-hidden />,
+        onOpen: () => openHeartExperiment(fromPage),
+      };
+    }
     if (targetOrganId === "eyeball") {
       return {
         label: pupilExperiment.title,
@@ -319,24 +379,34 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
   const activityBackLabel = activityReturn?.page === "explore"
     ? t.nav.explore
     : activityReturn?.page === "lessons"
-      ? t.nav.lessons
-      : undefined;
+      ? (activityReturn.organId ? undefined : t.nav.lessons)
+      : activityReturn?.page === "systems"
+        ? t.nav.systems
+        : undefined;
 
   const returnFromActivity = (fallback: () => void) => {
     const origin = activityReturn;
     setActivityReturn(null);
-    if (origin?.page === "explore") openPage("explore", { organId: origin.organId });
-    else if (origin?.page === "lessons") openLesson(origin.organId);
+    if (origin?.page === "explore" && origin.organId) openPage("explore", { organId: origin.organId });
+    else if (origin?.page === "lessons") {
+      if (origin.organId) openLesson(origin.organId);
+      else openPage("lessons");
+    } else if (origin?.page === "systems") openPage("systems");
     else fallback();
   };
 
   const catalogProgress = hydrated
     ? Object.fromEntries(organs.map(({ id }) => [id, progressByOrgan[id] ?? loadLessonProgress(id)])) as Partial<Record<OrganId, LessonProgress>>
     : {};
+  const catalogPathwayProgress = hydrated
+    ? Object.fromEntries(pathwayIds.map((id) => [id, progressByPathway[id] ?? loadPathwayProgress(id)])) as Partial<Record<PathwayId, PathwayProgress | null>>
+    : {};
   const exploreActivity = getOrganActivity(organ.id, "explore");
   const courseActivity = courseOrgan ? getOrganActivity(courseOrgan.id, "lessons") : undefined;
-  const completedLessonsCount = hydrated
-    ? organs.filter(({ id }) => (progressByOrgan[id] ?? loadLessonProgress(id)).question === 2).length : 0;
+  const completedOrgans = hydrated
+    ? organs.filter(({ id }) => (catalogProgress[id]?.question ?? 0) >= 2).map(({ id }) => id)
+    : [];
+  const completedLessonsCount = completedOrgans.length;
   const completedPathwaysCount = hydrated
     ? pathwayIds.filter((id) => getPathwayProgress(id)?.completed).length : 0;
   const mapScoreText = mapPractice.result
@@ -394,9 +464,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
 
   const changeExplanation = (enabled: boolean) => {
     player.setChildrenMode(enabled);
-    const structure = organ.hotspots.find((hotspot) => speech.current?.id === `structure:${organ.id}:${hotspot.id}`);
-    if (structure) player.autoRead(describeStructure(organ, structure, enabled));
-    else if (!quizActive) player.autoRead(describeOrgan(organ, enabled));
+    if (page === "explore") {
+      const structure = organ.hotspots.find((hotspot) => speech.current?.id === `structure:${organ.id}:${hotspot.id}`);
+      if (structure) player.autoRead(describeStructure(organ, structure, enabled));
+      else if (!quizActive) player.autoRead(describeOrgan(organ, enabled));
+    } else if (page === "systems" && systemView === "map") {
+      const mapSelected = organById[mapOrgan];
+      player.autoRead(bodyMapOrganNarration(mapSelected, locale.code, enabled && Boolean(mapSelected.childDescription)));
+    } else if (page === "library") {
+      const entryOrgan = organById[entryId];
+      player.autoRead(describeOrgan(entryOrgan, enabled && Boolean(entryOrgan.childDescription)));
+    }
   };
 
   // Warms the model in the HTTP cache while the pointer is still travelling,
@@ -432,13 +510,26 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <button className="mobile-library-trigger" onClick={() => { if (page !== "explore") openPage("explore"); setMobileLibrary(true); }} aria-label={t.library.open}><LibraryBig size={20} /></button>
       </header>
 
-      {(page === "explore" || (page === "lessons" && courseOrgan) || Boolean(activePathway)) && <NarrationControls
+      {page !== "notes" && <NarrationControls
         player={player}
         state={speech}
         fallback={narration}
         t={t.narration}
-        hasChildren={page === "explore" && Boolean(organ.childDescription)}
-        showCurrentTitle={page === "lessons" || Boolean(activePathway)}
+        hasChildren={
+          page === "explore" ? Boolean(organ.childDescription)
+            : page === "library" ? Boolean(organById[entryId].childDescription)
+              : page === "systems" && !activePathway && !lungLayer && systemView !== "elbow-motion"
+                ? Boolean(organById[mapOrgan].childDescription)
+                : false
+        }
+        showCurrentTitle={
+          (page === "lessons" && Boolean(courseOrgan))
+          || Boolean(activePathway)
+          || Boolean(lungLayer)
+          || systemView === "elbow-motion"
+          || systemView === "map"
+          || page === "library"
+        }
         onModeChange={changeExplanation}
       />}
 
@@ -467,16 +558,31 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         />
       ) : lungLayer ? (
         <LungAtlas key={lungLayer} layer={lungLayer} locale={locale.code} backLabel={activityBackLabel}
+          canRead={speech.supported === true} childrenMode={speech.childrenMode}
+          onAutoRead={player.autoRead} onRead={player.read}
           onLayer={(level) => openLungLayer(level, true)} onBack={() => returnFromActivity(returnToLungOnMap)} />
       ) : systemView === "elbow-motion" ? (
         <ElbowMotion locale={locale.code} backLabel={activityBackLabel ?? t.nav.systems}
+          canRead={speech.supported === true} childrenMode={speech.childrenMode}
+          onAutoRead={player.autoRead} onRead={player.read}
           onBack={() => returnFromActivity(() => openPage("systems"))} />
       ) : systemView === "map" ? (
         <BodyMap key={mapReviewId ?? "map"} organs={organById} locale={locale.code} t={t} copy={copy} selected={mapOrgan}
-          reviewId={mapReviewId} onSelect={setMapOrgan} onBack={() => openPage(mapReviewId ? "lessons" : "systems")}
+          reviewId={mapReviewId} canRead={speech.supported === true} childrenMode={speech.childrenMode}
+          onAutoRead={player.autoRead} onRead={player.read}
+          onSelect={setMapOrgan} onBack={() => openPage(mapReviewId ? "lessons" : "systems")}
           onExplore={openModel} onLesson={openLesson} onOpenLungAtlas={() => openLungLayer("lungs")} />
       ) : (
-        <SystemsPage organs={organs} t={t} copy={copy} onExplore={openModel} onLesson={openLesson}>
+        <SystemsPage organs={organs} t={t} copy={copy} childrenMode={speech.childrenMode} onExplore={openModel} onLesson={openLesson}>
+          <InteractiveLabsHub
+            locale={locale.code}
+            completedOrgans={completedOrgans}
+            canRead={speech.supported === true}
+            onRead={player.read}
+            onOpenLab={(labId) => openLab(labId, "systems")}
+            onOpenOrganLesson={openLesson}
+            organs={organs}
+          />
           <section className="system-pathways" aria-labelledby="system-pathways-title">
             <h2 id="system-pathways-title">{copy.pathwaysTitle}</h2>
             <div className="system-feature-links">
@@ -512,13 +618,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         </SystemsPage>
       ))}
       {page === "lessons" && (experiment === "pupil" ? (
-        <PupilExperiment copy={pupilExperiment} backLabel={activityReturn?.page === "explore" ? t.nav.explore : undefined}
+        <PupilExperiment copy={pupilExperiment} backLabel={activityBackLabel}
           onBack={() => returnFromActivity(() => openLesson("eyeball"))}
           onPrepare={player.prepare} onAutoRead={player.autoRead} />
       ) : experiment === "hearing" ? (
-        <EarExperiment copy={earExperiment} backLabel={activityReturn?.page === "explore" ? t.nav.explore : undefined}
+        <EarExperiment copy={earExperiment} backLabel={activityBackLabel}
           onBack={() => returnFromActivity(() => openLesson("ear"))}
           onPrepare={player.prepare} onAutoRead={player.autoRead} />
+      ) : experiment === "heartbeat" ? (
+        <HeartExperiment copy={heartExperiment} backLabel={activityBackLabel}
+          onBack={() => returnFromActivity(() => openLesson("heart"))}
+          onPrepare={player.prepare} onAutoRead={player.autoRead} onPulseSound={playHeartbeatPulse} />
       ) : courseOrgan && courseProgress ? (
         <GuidedLesson key={courseOrgan.id} organ={courseOrgan} organs={organs} t={t} copy={copy} locale={locale.code}
           progress={courseProgress} onProgress={(progress) => {
@@ -529,13 +639,24 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           onBack={() => openPage("lessons")} onExplore={() => openModel(courseOrgan.id)}
           activity={courseActivity} />
       ) : <LessonCatalog organs={organs} t={t} copy={copy} progressByOrgan={catalogProgress} onStart={openLesson}>
+        <InteractiveLabsHub
+          locale={locale.code}
+          completedOrgans={completedOrgans}
+          canRead={speech.supported === true}
+          onRead={player.read}
+          onOpenLab={(labId) => openLab(labId, "lessons")}
+          onOpenOrganLesson={openLesson}
+          organs={organs}
+        />
         <LessonReview organs={organs} locale={locale.code} openModelLabel={copy.openModel} viewLessonLabel={t.info.viewLesson}
           onStart={openLesson} onReview={openReview} onExplore={openModel}
           onExploreMap={(id) => { setMapOrgan(id); openPage("systems", { systemView: "map" }); }}
           onOpenPathway={openPathway} />
       </LessonCatalog>)}
       {page === "library" && <LibraryPage organs={organs} t={t} copy={copy} locale={locale.code}
-        selected={entryId} focus={entryFocus} onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={openModel} onNote={openNote} />}
+        selected={entryId} focus={entryFocus} childrenMode={speech.childrenMode}
+        canRead={speech.supported === true} onRead={player.read}
+        onSelect={(id) => navigateStudy({ ...location, entryId: id, entryFocus: null })} onLesson={openLesson} onExplore={openModel} onNote={openNote} />}
       <div hidden={page !== "notes"}><NotesPage organs={organs} t={t} copy={copy} selected={noteId} onSelect={(id) => navigateStudy({ ...location, noteId: id })} /></div>
 
       {page === "explore" && <>
@@ -633,7 +754,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
             <div data-reveal><dt><span>❋</span> {t.info.bloodSupply}</dt><dd><Measure>{organ.bloodSupply}</Measure></dd></div>
             <div data-reveal><dt><span>◈</span> {t.info.function}</dt><dd><Measure>{organ.function}</Measure></dd></div>
           </dl>
-          <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>{t.info.medical}</b>{organ.medical}</p></div>
+          {childrenMode ? (
+            <ChildOrganHighlights
+              organId={organ.id}
+              organName={organ.name}
+              locale={locale.code}
+              canRead={speech.supported === true}
+              onRead={player.read}
+            />
+          ) : (
+            <div className="medical-note" data-reveal><Stethoscope size={16} /><p><b>{t.info.medical}</b>{organ.medical}</p></div>
+          )}
           <div className="fun-note" data-reveal><Sparkles size={15} /><p><b>{t.info.didYouKnow}</b>{organ.funFact}</p></div>
           <button className="lesson-button" data-reveal onClick={() => openLesson(organ.id)}>{t.info.viewLesson} <ArrowRight size={16} /></button>
           {exploreActivity && (
@@ -688,11 +819,21 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
           </button>
           <button onClick={() => setModal("animation")}>{t.cards.playAnimation} <ArrowRight size={14} /></button>
         </article>
-        <article>
-          <header><div><em>{t.cards.clinicalNotes}</em><h3>{t.cards.commonConditions}</h3></div><FileText size={17} /></header>
-          <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
-          <button onClick={() => openLibrary(organ.id, "conditions")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
-        </article>
+        {childrenMode ? (
+          <ChildCareCard
+            organId={organ.id}
+            organName={organ.name}
+            locale={locale.code}
+            canRead={speech.supported === true}
+            onRead={player.read}
+          />
+        ) : (
+          <article>
+            <header><div><em>{t.cards.clinicalNotes}</em><h3>{t.cards.commonConditions}</h3></div><FileText size={17} /></header>
+            <ul>{organ.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
+            <button onClick={() => openLibrary(organ.id, "conditions")}>{t.cards.seeAll} <ArrowRight size={14} /></button>
+          </article>
+        )}
         <article className="system-card">
           <header><div><em>{t.cards.whereItWorks}</em><h3>{organ.system}</h3></div><BrainCircuit size={17} /></header>
           <button
@@ -710,8 +851,17 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
       {mobileLibrary && <button className="drawer-backdrop" aria-label={t.library.close} onClick={() => setMobileLibrary(false)} />}
       </>}
       {modal === "animation" && <ModalDialog title={format(t.modal.motionTitle, { organ: organ.name })}
-        closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
-        <FunctionAnimation organ={organ} locale={locale.code} copy={actions} t={t} />
+        closeLabel={t.modal.close} className="wide" onClose={() => { player.prepare(organNarration); setModal(null); }}>
+        <FunctionAnimation
+          organ={organ}
+          locale={locale.code}
+          copy={actions}
+          t={t}
+          canRead={speech.supported === true}
+          childrenMode={childrenMode}
+          onAutoRead={player.autoRead}
+          onRead={player.read}
+        />
       </ModalDialog>}
       {modal === "system" && <ModalDialog title={format(t.modal.bodyTitle, { organ: organ.name })}
         closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
@@ -727,13 +877,18 @@ export function AnatomyApp({ locale, dictionary }: { locale: LocaleConfig; dicti
         <OrganComparison organ={organ} reference={modalReference} options={organs}
           onSelectReference={(target) => setCompareSelection({ base: organId, target })} t={t} />
       </ModalDialog>}
-      {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} onClose={() => setModal(null)}>
+      {modal === "profile" && <ModalDialog title={actions.profile} closeLabel={t.modal.close} className="wide" onClose={() => setModal(null)}>
         <ProfileContent copy={actions} locale={locale.code} name={learner.name}
           completed={completedLessonsCount} total={organs.length}
           pathwaysLabel={copy.pathwaysTitle} pathwaysCompleted={completedPathwaysCount} pathwaysTotal={pathwayIds.length}
           mapLabel={bodyMapCopy.title} mapScore={mapScoreText}
           favorites={favoriteOrgans.length} favoritesLabel={t.library.saved}
-          storageError={copy.storageError} onSave={(name) => {
+          storageError={copy.storageError}
+          organs={organs}
+          progressByOrgan={catalogProgress}
+          progressByPathway={catalogPathwayProgress}
+          onOpenOrgan={selectOrgan}
+          onSave={(name) => {
             const saved = saveName(name);
             if (saved) setModal(null);
             return saved;

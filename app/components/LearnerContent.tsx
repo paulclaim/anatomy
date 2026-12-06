@@ -4,14 +4,18 @@ import { useState } from "react";
 import { ArrowRight, Bookmark } from "lucide-react";
 import type { InteractionCopy } from "../i18n/interactions";
 import type { Organ } from "../i18n/merge";
+import type { PathwayId } from "../i18n/pathways";
 import { format } from "../i18n/types";
 import type { OrganId } from "../lib/anatomy-data";
 import { learnerNameLimit } from "../lib/learner";
+import type { PathwayProgress } from "../lib/pathway-progress";
+import type { LessonProgress } from "../lib/study-state";
+import { PassportBadges } from "./ExplorerPassport";
 import { OrganArt } from "./OrganArt";
 import { StudyBackupControls } from "./StudyBackupControls";
 
 export function ProfileContent({
-  copy, locale, name, completed, total, pathwaysLabel, pathwaysCompleted, pathwaysTotal, mapLabel, mapScore, favorites, favoritesLabel, storageError, onSave, onFavorites, onRestore,
+  copy, locale, name, completed, total, pathwaysLabel, pathwaysCompleted, pathwaysTotal, mapLabel, mapScore, favorites, favoritesLabel, storageError, onSave, onFavorites, onRestore, organs, progressByOrgan, progressByPathway, onOpenOrgan,
 }: {
   copy: InteractionCopy;
   locale: string;
@@ -29,6 +33,10 @@ export function ProfileContent({
   onSave: (name: string) => boolean;
   onFavorites: () => void;
   onRestore: (changed: readonly string[]) => void;
+  organs?: Organ[];
+  progressByOrgan?: Partial<Record<OrganId, LessonProgress | null>>;
+  progressByPathway?: Partial<Record<PathwayId, PathwayProgress | null>>;
+  onOpenOrgan?: (id: OrganId) => void;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -40,6 +48,15 @@ export function ProfileContent({
         <div><dt>{mapLabel}</dt><dd>{mapScore}</dd></div>
         <div><dt>{favoritesLabel}</dt><dd>{favorites}</dd></div>
       </dl>
+      {organs && (
+        <PassportBadges
+          locale={locale}
+          organs={organs}
+          progressByOrgan={progressByOrgan}
+          progressByPathway={progressByPathway}
+          onSelectOrgan={onOpenOrgan}
+        />
+      )}
       <form onSubmit={(event) => {
         event.preventDefault();
         const name = new FormData(event.currentTarget).get("name");

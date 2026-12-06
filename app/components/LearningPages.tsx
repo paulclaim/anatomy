@@ -6,11 +6,18 @@ import type { LearningCopy } from "../i18n/learning";
 import type { Organ } from "../i18n/merge";
 import type { LessonProgress } from "../lib/study-state";
 import { format, type UiDictionary } from "../i18n/types";
+import type { Narration } from "../lib/narration";
 import type { OrganId } from "../lib/anatomy-data";
 import type { LibraryFocus } from "../lib/study-state";
 import { groupBySystem, matchesLibrary } from "../lib/learning";
 import { noteLimit, notesStorageKey, readNotes, type Notes } from "../lib/notes";
+import { ChildOrganHighlights } from "./ChildCareCards";
 import { OrganArt } from "./OrganArt";
+
+function firstSentence(text: string): string {
+  const match = text.match(/^.+?[。.!?！？]/);
+  return match ? match[0] : text;
+}
 
 export function LearningPage({ title, intro, children, headingLang, className = "" }: {
   title: string;
@@ -33,7 +40,8 @@ export function LearningPage({ title, intro, children, headingLang, className = 
 
 type BaseProps = { organs: Organ[]; t: UiDictionary; copy: LearningCopy };
 
-export function SystemsPage({ organs, t, copy, onExplore, onLesson, children }: BaseProps & {
+export function SystemsPage({ organs, t, copy, childrenMode = false, onExplore, onLesson, children }: BaseProps & {
+  childrenMode?: boolean;
   onExplore: (id: OrganId) => void;
   onLesson: (id: OrganId) => void;
   children: React.ReactNode;
@@ -46,18 +54,23 @@ export function SystemsPage({ organs, t, copy, onExplore, onLesson, children }: 
           <section className="system-group" key={name}>
             <h2>{name}</h2>
             <ul>
-              {members.map((organ) => (
-                <li key={organ.id}>
-                  <div className="study-organ-info">
-                    <OrganArt organ={organ} asset="thumb" alt="" size={50} />
-                    <div><h3>{organ.name}</h3><p>{organ.function}</p></div>
-                  </div>
-                  <div className="study-actions">
-                    <button type="button" onClick={() => onExplore(organ.id)}>{copy.openModel}</button>
-                    <button type="button" onClick={() => onLesson(organ.id)}>{t.nav.lessons}</button>
-                  </div>
-                </li>
-              ))}
+              {members.map((organ) => {
+                const summary = childrenMode && organ.childDescription
+                  ? firstSentence(organ.childDescription)
+                  : organ.function;
+                return (
+                  <li key={organ.id}>
+                    <div className="study-organ-info">
+                      <OrganArt organ={organ} asset="thumb" alt="" size={50} />
+                      <div><h3>{organ.name}</h3><p>{summary}</p></div>
+                    </div>
+                    <div className="study-actions">
+                      <button type="button" onClick={() => onExplore(organ.id)}>{copy.openModel}</button>
+                      <button type="button" onClick={() => onLesson(organ.id)}>{t.nav.lessons}</button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
@@ -101,10 +114,13 @@ export function LessonCatalog({ organs, t, copy, progressByOrgan, onStart, child
   );
 }
 
-export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect, onExplore, onLesson, onNote }: BaseProps & {
+export function LibraryPage({ organs, t, copy, locale, selected, focus, childrenMode = false, canRead, onRead, onSelect, onExplore, onLesson, onNote }: BaseProps & {
   locale: string;
   selected: OrganId;
   focus: LibraryFocus;
+  childrenMode?: boolean;
+  canRead?: boolean;
+  onRead?: (item: Narration) => void;
   onSelect: (id: OrganId) => void;
   onExplore: (id: OrganId) => void;
   onLesson: (id: OrganId) => void;
@@ -115,6 +131,7 @@ export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect
   const groups = useMemo(() => groupBySystem(organs), [organs]);
   const results = (system ? groups.get(system) ?? [] : organs).filter((organ) => matchesLibrary(organ, query, locale));
   const entry = results.find((organ) => organ.id === selected) ?? results[0];
+  const kidFriendly = Boolean(childrenMode && entry?.childDescription);
 
   return (
     <LearningPage title={t.nav.library} intro={copy.libraryIntro}>
@@ -145,17 +162,29 @@ export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect
               <div><h2>{entry.name}</h2><p>{entry.system} · <bdi>{entry.scientificName}</bdi></p></div>
               <OrganArt organ={entry} asset="thumb" alt="" size={86} />
             </div>
-            <p>{entry.description}</p>
+            <p>{kidFriendly ? entry.childDescription : entry.description}</p>
             <dl className="library-facts">
               <div><dt>{t.info.location}</dt><dd>{entry.location}</dd></div>
               <div><dt>{t.info.function}</dt><dd>{entry.function}</dd></div>
               <div><dt>{t.cards.microscopic}</dt><dd>{entry.tissue}</dd></div>
             </dl>
+            {kidFriendly && (
+              <ChildOrganHighlights
+                organId={entry.id}
+                organName={entry.name}
+                locale={locale}
+                canRead={canRead}
+                onRead={onRead}
+              />
+            )}
             <details open={focus === null}>
               <summary>{t.viewer.structures}</summary>
               <dl className="library-parts">
                 {entry.hotspots.map((part) => (
-                  <div key={part.id}><dt>{part.label}</dt><dd>{part.detail} <small><bdi>{part.ta}</bdi></small></dd></div>
+                  <div key={part.id}>
+                    <dt>{part.label}</dt>
+                    <dd>{(kidFriendly && part.childDetail) ? part.childDetail : part.detail} <small><bdi>{part.ta}</bdi></small></dd>
+                  </div>
                 ))}
               </dl>
             </details>
@@ -166,7 +195,7 @@ export function LibraryPage({ organs, t, copy, locale, selected, focus, onSelect
                 <figcaption>{entry.tissue}</figcaption>
               </figure>
             </details>
-            <details open={focus === "conditions"}>
+            <details open={!kidFriendly && focus === "conditions"}>
               <summary>{t.cards.commonConditions}</summary>
               <ul>{entry.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul>
             </details>
